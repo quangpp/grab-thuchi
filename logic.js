@@ -303,20 +303,24 @@
       r.fuel += c.fuel; r.wear += c.wear; r.km += c.km; r.hours += c.hours;
       r.trips += sh.trips || 0; r.nShifts++;
       if (c.hours <= 0) r.untimedProfit += c.profit; // ca không rõ giờ: không tính vào lãi/giờ
-      addTo(r.byDay, k, c.profit);
+      addTo(r.byDay, k, c.income); // biểu đồ theo ngày = thực nhận
     });
     s.expenses.forEach(e => {
       if (!inR(e.date)) return;
       r.nExpenses++;
-      if (e.type === 'ride') { r.rideExp += e.amount; addTo(r.rideCats, e.category, e.amount); addTo(r.byDay, e.date, -e.amount); }
+      if (e.type === 'ride') { r.rideExp += e.amount; addTo(r.rideCats, e.category, e.amount); }
       else if (e.type === 'saving') { r.saving += e.amount; addTo(r.savingCats, e.category, e.amount); }
       else { r.personal += e.amount; addTo(r.personalCats, e.category, e.amount); }
     });
     r.cost = r.fuel + r.rideExp;                   // chi phí chạy xe (hao mòn r.wear chỉ theo dõi)
     r.profit = r.income - r.cost;                  // lợi nhuận chạy xe
-    r.totalSpend = r.cost + r.personal;            // tổng chi (chạy xe + cá nhân)
     r.repairGrab = s.maint.reduce((a, m) => a + (inR(m.date) && maintAcct(m) === GRAB_ACCT ? m.cost : 0), 0); // bảo dưỡng trả thật bằng Tiền Grab
-    r.remain = r.profit - r.repairGrab - r.personal - r.saving; // còn lại chưa phân bổ
+    // Các số đối chiếu với tiền thật (xăng ước tính và hao mòn chỉ để theo dõi, không nằm trong đây)
+    r.fuelPaid = s.fills.reduce((a, f) => a + (inR(f.date) ? f.amount : 0), 0); // xăng đã đổ, mọi nguồn tiền
+    r.fuelGrab = s.fills.reduce((a, f) => a + (inR(f.date) && fillAcct(f) === GRAB_ACCT ? f.amount : 0), 0);
+    r.cashRun = r.income - r.fuelPaid - r.rideExp;                   // còn lại sau xăng đổ thật và chi chạy xe
+    r.totalSpend = r.fuelGrab + r.rideExp + r.repairGrab + r.personal; // tiền chi ra từ Tiền Grab
+    r.remain = r.income - r.totalSpend - r.saving;                    // Tiền Grab còn lại chưa phân bổ
     r.perKm = r.km > 0 ? r.profit / r.km : 0;
     r.perHour = r.hours > 0 ? (r.profit - r.untimedProfit) / r.hours : 0;
     return r;

@@ -126,7 +126,7 @@
     const d = new Date(sh.start);
     return `<button class="row" data-act="edit-shift" data-id="${sh.id}">
       <div class="l"><b>${dayLabel(d)}</b><span class="muted">${sh.noClock ? (c.hours > 0 ? fmtDur(c.hours) : 'không rõ giờ') : fmtTime(sh.start) + '–' + fmtTime(sh.end) + ' · ' + fmtDur(c.hours)} · ${fmtKm(c.km)} km${sh.trips ? ' · ' + sh.trips + ' chuyến' : ''}</span>${c.bonus ? `<span class="muted">gồm tip/thưởng ${fmtMoney(c.bonus)}</span>` : ''}</div>
-      <div class="amt ${sgn(c.profit)}">${fmtSigned(c.profit)}<span class="muted small" style="display:block;font-weight:500">thu ${fmtMoney(c.income)}</span></div></button>`;
+      <div class="amt pos">+${fmtMoney(c.income)}<span class="muted small" style="display:block;font-weight:500">xăng ≈ ${fmtMoney(c.fuel)}</span></div></button>`;
   }
 
   function viewShift() {
@@ -151,11 +151,11 @@
     const today = td.nShifts
       ? `<section class="card"><div class="eyebrow">Hôm nay</div>
           <div class="metrics" style="margin-top:8px">
-            <div class="metric"><div class="k">Tổng thu</div><div class="v">${fmtMoney(td.income)}</div></div>
-            <div class="metric"><div class="k">Lãi (thu − xăng − chi)</div><div class="v ${sgn(td.profit)}">${fmtSigned(td.profit)}</div></div>
-            <div class="metric"><div class="k">Hao mòn (chỉ theo dõi)</div><div class="v">${fmtMoney(td.wear)}</div></div>
+            <div class="metric"><div class="k">Thực nhận</div><div class="v pos">${fmtMoney(td.income)}</div></div>
+            <div class="metric"><div class="k">Xăng ước tính (theo dõi)</div><div class="v">${fmtMoney(td.fuel)}</div></div>
+            <div class="metric"><div class="k">Hao mòn (theo dõi)</div><div class="v">${fmtMoney(td.wear)}</div></div>
             <div class="metric"><div class="k">Km / giờ</div><div class="v">${fmtKm(td.km)} km ·${fmtDur(td.hours)}</div></div>
-            <div class="metric"><div class="k">Lãi / giờ</div><div class="v">${fmtMoney(td.perHour)}</div></div>
+            <div class="metric"><div class="k">Lãi / giờ (sau xăng)</div><div class="v">${fmtMoney(td.perHour)}</div></div>
           </div></section>` : '';
 
     const recent = sortedDesc(S.shifts, x => x.start).slice(0, 12);
@@ -260,18 +260,20 @@
     const c = L.shiftCalc(sh, S);
     openSheet('Kết quả ca vừa chạy', `
       <div class="center" style="margin:6px 0 14px">
-        <div class="eyebrow">Lãi ca này</div>
-        <div class="big ${sgn(c.profit)}">${fmtSigned(c.profit)}</div>
+        <div class="eyebrow">Thực nhận ca này</div>
+        <div class="big pos">+${fmtMoney(c.income)}</div>
         <div class="muted">${fmtKm(c.km)} km · ${fmtDur(c.hours)}</div></div>
       <div class="flow">
-        <div class="ln"><span>Thu (app${c.bonus ? ' + thưởng/tip' : ''})</span><b>${fmtMoney(c.income)}</b></div>
-        <div class="ln"><span class="muted">− Xăng (ước theo km)</span><span>${fmtMoney(c.fuel)}</span></div>
-        <div class="ln sum"><span>Lãi ca</span><span class="${sgn(c.profit)}">${fmtSigned(c.profit)}</span></div>
+        <div class="ln"><span>Thu ròng app</span><span>${fmtMoney(c.net)}</span></div>
+        ${c.bonus ? `<div class="ln"><span>Thưởng / tip</span><span>${fmtMoney(c.bonus)}</span></div>` : ''}
+        <div class="ln sum"><span>Cộng vào Tiền Grab</span><span>${fmtMoney(c.income)}</span></div>
+        <div class="ln" style="margin-top:8px"><span class="muted">Theo dõi: xăng ước theo km</span><span class="muted">${fmtMoney(c.fuel)}</span></div>
+        <div class="ln"><span class="muted">Theo dõi: hao mòn</span><span class="muted">${fmtMoney(c.wear)}</span></div>
       </div>
-      <div class="hint" style="margin:6px 0 0">Hao mòn ước tính ${fmtMoney(c.wear)}: chỉ để theo dõi, không trừ vào lãi. Tiền Grab được cộng đủ ${fmtMoney(c.income)}, xăng trừ khi bạn ghi đổ xăng.</div>
+      <div class="hint" style="margin:6px 0 0">Hai khoản theo dõi không trừ tiền; xăng chỉ trừ khi bạn ghi đổ xăng.</div>
       <div class="metrics" style="margin:14px 0">
-        <div class="metric"><div class="k">Lãi / km</div><div class="v">${fmtMoney(c.perKm)}</div></div>
-        <div class="metric"><div class="k">Lãi / giờ</div><div class="v">${fmtMoney(c.perHour)}</div></div></div>
+        <div class="metric"><div class="k">Lãi / km (sau xăng)</div><div class="v">${fmtMoney(c.perKm)}</div></div>
+        <div class="metric"><div class="k">Lãi / giờ (sau xăng)</div><div class="v">${fmtMoney(c.perHour)}</div></div></div>
       <button class="btn primary" data-act="close-sheet">Xong</button>`);
   }
 
@@ -285,7 +287,7 @@
         <div class="metric"><div class="k"><span class="badge ride">Chạy xe</span></div><div class="v">${fmtMoney(sum.rideExp)}</div><div class="muted small">chưa gồm xăng</div></div>
         <div class="metric"><div class="k"><span class="badge personal">Cá nhân</span></div><div class="v">${fmtMoney(sum.personal)}</div><div class="muted small">lấy từ tiền Grab</div></div>
         <div class="metric"><div class="k"><span class="badge saving">Để dành</span></div><div class="v">${fmtMoney(sum.saving)}</div></div>
-        <div class="metric"><div class="k">Lợi nhuận chạy xe</div><div class="v ${sgn(sum.profit)}">${fmtSigned(sum.profit)}</div></div>
+        <div class="metric"><div class="k">Thực nhận</div><div class="v pos">${fmtMoney(sum.income)}</div></div>
       </div>
       <button class="btn primary lg" data-act="add-expense">+ Thêm khoản chi</button></section>`;
     const items = sortedDesc(S.expenses, e => e.date + e.id).slice(0, 80);
@@ -415,7 +417,7 @@
     openSheet(e ? 'Sửa khoản chi' : 'Thêm khoản chi', body);
   }
   function typeHint(t) {
-    return t === 'ride' ? 'Chi phí để chạy xe: trừ vào lợi nhuận. (Xăng đã tự tính theo km, đừng nhập lại.)'
+    return t === 'ride' ? 'Chi phí để chạy xe: trừ vào số còn lại. (Xăng ghi ở mục Đổ xăng, đừng nhập ở đây.)'
       : t === 'personal' ? 'Tiền lấy từ thu nhập Grab để dùng riêng. Khoản chi cá nhân mới nên ghi ở tab Giao dịch (chọn tài khoản "Tiền Grab") để liên thông với sổ tài chính.'
         : 'Tiền bạn tách ra để dành từ thu nhập Grab.';
   }
@@ -577,7 +579,7 @@
     const span = (mx - mn) || 1, plotH = H - padT - padB;
     const y0 = padT + (mx / span) * plotH;
     const bw = W / items.length;
-    let out = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lợi nhuận theo ${kind === 'all' ? 'tháng' : 'ngày'}"><line x1="0" x2="${W}" y1="${y0}" y2="${y0}"/>`;
+    let out = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Thực nhận theo ${kind === 'all' ? 'tháng' : 'ngày'}"><line x1="0" x2="${W}" y1="${y0}" y2="${y0}"/>`;
     items.forEach((it, i) => {
       const h = Math.max(it.value === 0 ? 0 : 1.5, Math.abs(it.value) / span * plotH);
       const x = i * bw + bw * 0.16, w = bw * 0.68;
@@ -616,7 +618,7 @@
     if (capAll) { const d = L.keyToDate(capAll.date); if (capAll.when !== 'start') d.setDate(d.getDate() + 1); from = L.dateKey(d); }
     const m = L.summarize(S, from, r.to);
     const ser = L.series(r, m.byDay);
-    m.income += capAmt; m.profit += capAmt; m.remain += capAmt; // perKm/perHour đã tính riêng từ các ca nên không bị ảnh hưởng
+    m.income += capAmt; m.cashRun += capAmt; m.remain += capAmt; // perKm/perHour đã tính riêng từ các ca nên không bị ảnh hưởng
 
     let html = '';
     // banner nhắc nhớt / sao lưu
@@ -646,38 +648,40 @@
       html += `<div class="hint" style="margin:-4px 0 12px">Tính từ ${capAll.when === 'start' ? 'đầu' : 'sau'} ngày chốt vốn (${cd}) và đã cộng vốn ban đầu ${fmtMoney(capAmt)} vào tổng thu. Các khoản ghi trước ngày chốt không tính (đã nằm trong vốn).</div>`;
     }
 
-    if (!m.nShifts && !m.nExpenses && !capAmt) {
+    if (!m.nShifts && !m.nExpenses && !m.fuelPaid && !m.repairGrab && !capAmt) {
       return html + `<div class="empty">Chưa có dữ liệu trong khoảng này.<br>Ghi ca chạy ở Grab → Ca chạy.</div>`;
     }
 
     const tileMoney = n => (Math.abs(n) >= 1e7 ? fmtShort(n) + 'đ' : fmtMoney(n));
     const tv = (cls, text) => `<div class="v ${cls}" style="font-size:${text.length > 9 ? 14 : 17}px">${text}</div>`; // số dài thì thu nhỏ chữ cho vừa ô
     html += `<div class="tiles">
-      <div class="tile in"><div class="k">TỔNG THU</div>${tv('', tileMoney(m.income))}</div>
+      <div class="tile in"><div class="k">THỰC NHẬN</div>${tv('', tileMoney(m.income))}</div>
       <div class="tile out"><div class="k">TỔNG CHI</div>${tv('', tileMoney(m.totalSpend))}</div>
       <div class="tile"><div class="k">CÒN LẠI</div>${tv(sgn(m.remain), (m.remain > 0 ? '+' : '') + tileMoney(m.remain))}</div></div>
       <div class="tiles two">
-        <div class="tile"><div class="k">LÃI CHẠY XE</div>${tv(sgn(m.profit), (m.profit > 0 ? '+' : '') + tileMoney(m.profit))}</div>
+        <div class="tile"><div class="k">XĂNG ƯỚC (THEO DÕI)</div>${tv('', tileMoney(m.fuel))}</div>
         <div class="tile"><div class="k">HAO MÒN (THEO DÕI)</div>${tv('', tileMoney(m.wear))}</div></div>`;
 
     // Tầng 1
-    const segs = [['Xăng', m.fuel, '#e0a030'], ['Chi chạy xe khác', m.rideExp, '#4a90d9'], ['Lợi nhuận', Math.max(0, m.profit), 'var(--pos)']];
+    const segs = [['Xăng đã đổ', m.fuelPaid, '#e0a030'], ['Chi chạy xe khác', m.rideExp, '#4a90d9'], ['Còn lại', Math.max(0, m.cashRun), 'var(--pos)']];
     const tot = segs.reduce((a, s) => a + s[1], 0) || 1;
     const catLines = (obj) => Object.keys(obj).sort((a, b) => obj[b] - obj[a]).map(k => `<div class="ln sub"><span>${esc(k)}</span><span>${fmtMoney(obj[k])}</span></div>`).join('');
     html += `<section class="card flow"><div class="eyebrow">Chạy xe có lời không?</div>
       <div class="stack" style="margin-top:10px">${segs.map(s => `<i style="width:${(s[1] / tot * 100).toFixed(1)}%;background:${s[2]}"></i>`).join('')}</div>
       <div class="legend">${segs.map(s => `<span style="--c:${s[2]}">${s[0]}</span>`).join('')}</div>
-      <div class="ln"><span>Tổng thu <span class="muted small">(thu ròng app${m.bonus ? ' + thưởng/tip' : ''})</span></span><b>${fmtMoney(m.income)}</b></div>
+      <div class="ln"><span>Thực nhận <span class="muted small">(thu ròng app${m.bonus ? ' + thưởng/tip' : ''})</span></span><b>${fmtMoney(m.income)}</b></div>
       ${capAmt ? `<div class="ln sub"><span>Thu nhập các ca đã ghi</span><span>${fmtMoney(m.income - capAmt)}</span></div><div class="ln sub"><span>Vốn ban đầu (thu nhập trước ngày chốt)</span><span>${fmtMoney(capAmt)}</span></div>` : ''}
-      <div class="ln"><span>− Xăng <span class="muted small">(ước theo km)</span></span><span>${fmtMoney(m.fuel)}</span></div>
+      <div class="ln"><span>− Xăng đã đổ <span class="muted small">(mọi nguồn tiền)</span></span><span>${fmtMoney(m.fuelPaid)}</span></div>
       <div class="ln"><span>− Chi phí chạy xe khác</span><span>${fmtMoney(m.rideExp)}</span></div>
       ${catLines(m.rideCats)}
-      <div class="ln sum"><span>Lãi chạy xe</span><span class="${sgn(m.profit)}">${fmtSigned(m.profit)}</span></div>
-      <div class="hint" style="margin:6px 0 0">Hao mòn ước tính ${fmtMoney(m.wear)}: chỉ để theo dõi, không trừ vào lãi.</div></section>`;
+      <div class="ln sum"><span>Còn lại sau xăng đổ thật</span><span class="${sgn(m.cashRun)}">${fmtSigned(m.cashRun)}</span></div>
+      <div class="hint" style="margin:6px 0 0">Xăng đã đổ gồm cả xăng đi làm. Theo dõi riêng cho các ca: xăng ước theo km ${fmtMoney(m.fuel)}, hao mòn ${fmtMoney(m.wear)} (không trừ tiền). Bảo dưỡng xem ở "Tiền Grab đi đâu?".</div></section>`;
 
     // Tầng 2
     html += `<section class="card flow"><div class="eyebrow">Tiền Grab đi đâu?</div>
-      <div class="ln" style="margin-top:6px"><span>Lãi chạy xe</span><b>${fmtSigned(m.profit)}</b></div>
+      <div class="ln" style="margin-top:6px"><span>Thực nhận</span><b>${fmtMoney(m.income)}</b></div>
+      <div class="ln"><span>− Xăng đổ bằng Tiền Grab</span><span>${fmtMoney(m.fuelGrab)}</span></div>
+      ${m.rideExp ? `<div class="ln"><span>− Chi chạy xe khác</span><span>${fmtMoney(m.rideExp)}</span></div>` : ''}
       ${m.repairGrab ? `<div class="ln"><span>− Bảo dưỡng trả bằng Tiền Grab</span><span>${fmtMoney(m.repairGrab)}</span></div>` : ''}
       <div class="ln"><span>− Chi tiêu cá nhân</span><span>${fmtMoney(m.personal)}</span></div>
       ${catLines(m.personalCats)}
@@ -686,8 +690,8 @@
       <div class="ln sum"><span>Còn lại chưa phân bổ</span><span class="${sgn(m.remain)}">${fmtSigned(m.remain)}</span></div></section>`;
 
     html += `<section class="card"><div class="eyebrow" style="margin-bottom:10px">Hiệu quả</div><div class="metrics">
-      <div class="metric"><div class="k">Lãi / km</div><div class="v">${fmtMoney(m.perKm)}</div></div>
-      <div class="metric"><div class="k">Lãi / giờ</div><div class="v">${fmtMoney(m.perHour)}</div></div>
+      <div class="metric"><div class="k">Lãi / km (sau xăng)</div><div class="v">${fmtMoney(m.perKm)}</div></div>
+      <div class="metric"><div class="k">Lãi / giờ (sau xăng)</div><div class="v">${fmtMoney(m.perHour)}</div></div>
       <div class="metric"><div class="k">Km chạy Grab</div><div class="v">${fmtKm(m.km)} km</div></div>
       <div class="metric"><div class="k">Thời gian chạy</div><div class="v">${fmtDur(m.hours)}</div></div>
       <div class="metric"><div class="k">Số ca</div><div class="v">${m.nShifts}</div></div>
@@ -695,7 +699,7 @@
 
     html += period.kind === 'day'
       ? dayDetail(r.from)
-      : `<section class="card"><div class="eyebrow" style="margin-bottom:8px">Lợi nhuận theo ${period.kind === 'all' ? 'tháng' : 'ngày'}</div>${chartSVG(ser, period.kind)}</section>`;
+      : `<section class="card"><div class="eyebrow" style="margin-bottom:8px">Thực nhận theo ${period.kind === 'all' ? 'tháng' : 'ngày'}</div>${chartSVG(ser, period.kind)}</section>`;
     return html;
   }
 
@@ -1207,8 +1211,9 @@
       <section class="card"><h2>Cách tính</h2><div class="muted small" style="line-height:1.55">
         <b>Xăng của ca</b> = km × mức tiêu hao (lít/100km) × giá xăng của ngày chạy.<br>
         <b>Hao mòn</b> = km × đơn giá hao mòn, chỉ để theo dõi: không trừ vào lãi, không trừ tiền.<br>
-        <b>Lãi ca</b> = thu ròng app + tip/thưởng − xăng (ước theo km).<br>
-        Hóa đơn xăng và bảo dưỡng không cộng thẳng vào chi phí lãi (đã tính theo km); chúng dùng để học mức tiêu hao và là tiền thật ra khỏi túi ở "Tiền Grab" và sổ tài chính.</div></section>`;
+        <b>Thực nhận</b> = thu ròng app + tip/thưởng, đúng số cộng vào Tiền Grab.<br>
+        <b>Lãi/km, lãi/giờ</b> = (thực nhận − xăng ước theo km) chia km hoặc giờ, để biết chạy có đáng không.<br>
+        Tiền xăng và bảo dưỡng chỉ trừ khi bạn ghi lần trả thật, từ đúng nguồn tiền đã chọn.</div></section>`;
   }
 
   function viewSettings() {
