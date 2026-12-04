@@ -529,8 +529,7 @@
     openSheet(f ? 'Sửa lần đổ xăng' : 'Đổ xăng', `
       ${moneyField('f-amt', 'Số tiền đổ', f ? f.amount : '', { focus: !f })}
       <label class="l">Trả bằng</label>
-      <div class="chips" id="ch-fpay">${opts.map(o => `<button type="button" class="chip ${o.id === sel ? 'on' : ''}" data-act="pick-acct" data-role="fpay" data-id="${o.id}">${esc(o.name)}</button>`).join('')}</div>
-      <input type="hidden" id="f-fpay" value="${esc(sel)}">
+      ${payChips('fpay', sel, opts)}
       ${moneyField('f-ppl', 'Giá xăng trên máy bơm (đ/lít)', f ? (f.pricePerL || (f.liters > 0 ? Math.round(f.amount / f.liters) : '')) : L.priceOn(S, L.todayKey()), { noZeros: true })}
       <div class="hint" id="fill-liters" style="margin:-6px 0 12px"></div>
       ${intField('f-odo', 'Odo lúc đổ', f && f.odo > 0 ? f.odo : '', { suf: 'km', ph: fmtInt(L.lastKnownOdo(S)), hint: 'Nên nhập mỗi lần để app học mức tiêu hao. Không nhớ thì để trống: khoản này vẫn tính vào tiền xăng đã đổ.' })}
@@ -832,9 +831,11 @@
         const rows = L.loanSchedule(S, d);
         sub = rows.length ? `Kỳ tới ${dmOf(rows[0].cut)} · còn ${rows.length} kỳ · lãi ${String(d.rate).replace('.', ',')}%/năm` : 'Đã trả hết';
       } else {
-        sub = `Hạn mức ${fmtMoney(d.limit || 0)} · còn khả dụng ${fmtMoney(Math.max(0, (d.limit || 0) - bal))}${d.dueDay ? ' · đến hạn ngày ' + d.dueDay : ''}`;
+        sub = `Hạn mức ${fmtMoney(d.limit || 0)}${d.dueDay ? ' · đến hạn ngày ' + d.dueDay : ''}`;
       }
-      return `<button class="row" data-act="debt-detail" data-id="${d.id}"><div class="l"><b>${esc(debtLabel(d))}</b><span class="muted">${sub}</span></div><div class="amt neg">${fmtMoney(bal)}</div></button>`;
+      return `<button class="row" data-act="debt-detail" data-id="${d.id}"><div class="l"><b>${esc(debtLabel(d))}</b><span class="muted">${sub}</span></div>${d.kind === 'card'
+        ? `<div class="amt"><span class="neg">nợ ${fmtMoney(bal)}</span><small>còn ${fmtMoney(Math.max(0, (d.limit || 0) - bal))}</small></div>`
+        : `<div class="amt neg">${fmtMoney(bal)}</div>`}</button>`;
     }).join('');
     return `<section class="card"><div class="eyebrow">${hasDebt ? 'Tài sản ròng (tài sản − nợ)' : 'Tổng tài sản'}</div><div class="big ${(hasDebt ? b.net : b.total) < 0 ? 'neg' : ''}">${fmtMoney(hasDebt ? b.net : b.total)}</div>
         ${hasDebt ? `<div class="kv"><span>Tổng tài sản</span><b>${fmtMoney(b.total)}</b></div><div class="kv"><span>Nợ phải trả</span><b class="neg">−${fmtMoney(b.debtTotal)}</b></div>` : ''}
@@ -877,9 +878,18 @@
   // Tài khoản đã chọn nếu còn tồn tại, không thì tài khoản dùng gần nhất / đầu tiên (tránh ghi giao dịch vào tài khoản đã xoá)
   const validAcct = (id, withCards) => (acctOptions(withCards).some(o => o.id === id) ? id : defaultAcct());
   const defaultAcct = () => { const o = acctOptions(); return (o.find(x => x.id === S.ledger.lastAcct) || o[0] || {}).id || ''; };
-  function acctChips(role, selected, withCards) {
-    return `<div class="chips" id="ch-${role}">${acctOptions(withCards).map(o => `<button type="button" class="chip ${o.id === selected ? 'on' : ''}" data-act="pick-acct" data-role="${role}" data-id="${o.id}">${esc(o.name)}</button>`).join('')}</div><input type="hidden" id="f-${role}" value="${esc(selected || '')}">`;
+  // Nút chọn nơi trả/nhận tiền, kèm số dư hiện tại (thẻ tín dụng: hạn mức còn lại) để dễ nhận biết
+  function payChips(role, selected, opts) {
+    const b = L.accountBalances(S);
+    const info = id => {
+      if (id === GRAB) return b.grab == null ? '' : fmtMoney(b.grab);
+      const d = debtOf(id);
+      if (d) return d.limit ? 'còn ' + fmtMoney(Math.max(0, d.limit - b.debts[id])) : 'nợ ' + fmtMoney(b.debts[id]);
+      return id in b.byId ? fmtMoney(b.byId[id]) : '';
+    };
+    return `<div class="chips" id="ch-${role}">${opts.map(o => `<button type="button" class="chip ${o.id === selected ? 'on' : ''}" data-act="pick-acct" data-role="${role}" data-id="${o.id}">${esc(o.name)}${info(o.id) ? `<small>${info(o.id)}</small>` : ''}</button>`).join('')}</div><input type="hidden" id="f-${role}" value="${esc(selected || '')}">`;
   }
+  function acctChips(role, selected, withCards) { return payChips(role, selected, acctOptions(withCards)); }
   function txCatChips(type, selected) {
     const used = S.tx.filter(t => t.type === type && !t.adj).map(t => t.cat).filter(Boolean);
     return Array.from(new Set(L.TX_CATS[type].concat(used))).map(c => `<button type="button" class="chip ${c === selected ? 'on' : ''}" data-act="pick-txcat" data-c="${esc(c)}">${esc(c)}</button>`).join('');
