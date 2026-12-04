@@ -1632,7 +1632,13 @@
         }
       }
       // Ghi từ "Sắp đến hạn" cho khoản định kỳ: đánh dấu đã xử lý tới ngày đó
-      if (txCtx && txCtx.recur) { const r = S.recurring.find(x => x.id === txCtx.recur); if (r) { tx.rec = r.id; tx.recDate = txCtx.date; tx.recPrev = r.doneUpTo || null; r.doneUpTo = txCtx.date; } }
+      const markRec = (r, k) => { tx.rec = r.id; tx.recDate = k; tx.recPrev = r.doneUpTo || null; r.doneUpTo = k; };
+      if (txCtx && txCtx.recur) { const r = S.recurring.find(x => x.id === txCtx.recur); if (r) markRec(r, txCtx.date); }
+      else {
+        // Nhập tay một khoản trùng với kỳ định kỳ đang chờ: hỏi để đánh dấu, khỏi bị nhắc lại rồi ghi lần hai
+        const m = L.matchRecurring(S, tx);
+        if (m && confirm(`Khoản này giống khoản định kỳ "${m.rec.name}" kỳ ngày ${dmOf(m.date)}${m.rec.amount ? ' (' + fmtMoney(m.rec.amount) + ')' : ''}.\n\nBấm OK nếu đúng là kỳ đó: app đánh dấu đã xử lý và không nhắc nữa.\nBấm Huỷ nếu là khoản khác.`)) markRec(m.rec, m.date);
+      }
       S.tx.push(tx);
     }
     txCtx = null;

@@ -668,6 +668,27 @@
     return out.sort();
   }
 
+  // Khoản thu/chi nhập tay có phải là một kỳ định kỳ chưa đánh dấu không (để hỏi người dùng, tránh bị nhắc lại và tính hai lần).
+  // Khớp khi cùng loại, kỳ cách ngày giao dịch tối đa 10 ngày, và: đúng số tiền; hoặc cùng danh mục với số tiền lệch ≤ 10%
+  // (khoản không ghi sẵn số tiền thì chỉ cần cùng danh mục).
+  function matchRecurring(s, tx) {
+    if (tx.type !== 'income' && tx.type !== 'expense') return null;
+    let best = null;
+    s.recurring.forEach(r => {
+      if (r.active === false || r.type !== tx.type) return;
+      const amt = Number(r.amount) || 0, sameCat = !!r.cat && r.cat === tx.cat;
+      const exact = amt > 0 && amt === tx.amount;
+      if (!exact && !(sameCat && (!amt || Math.abs(tx.amount - amt) <= amt * 0.1))) return;
+      let from = addDays(tx.date, -10);
+      if (r.doneUpTo && addDays(r.doneUpTo, 1) > from) from = addDays(r.doneUpTo, 1);
+      const k = recurringDates(r, from, addDays(tx.date, 10))[0];
+      if (!k) return;
+      const score = (exact ? 0 : 100) + (sameCat ? 0 : 50) + Math.abs(daysBetween(tx.date, k));
+      if (!best || score < best.score) best = { rec: r, date: k, score };
+    });
+    return best;
+  }
+
   // Danh sách sắp đến hạn trong `horizon` ngày (kèm các khoản đã quá hạn chưa xử lý, tối đa 45 ngày trước)
   function upcoming(s, today, horizon) {
     const to = addDays(today, horizon), floor = addDays(today, -45), items = [];
@@ -814,7 +835,7 @@
     DEFAULT_SETTINGS, CATS, TYPE_LABEL, MAINT_ITEMS, TX_CATS, ACCT_KINDS, GRAB_ACCT,
     checkIntegrity, repairIntegrity,
     debtBalance, moneyMoves, fillAcct, cardInterestBase, cardInterestHistory, cardPctPerYear, loanSchedule, loanNextPayment, loanPayoff, loanDue, loanLastCut, loanInterest,
-    addDays, daysBetween, monthDay, shiftWeekend, nextMonthly, recurringDates, upcoming, buildIcs,
+    addDays, daysBetween, monthDay, shiftWeekend, nextMonthly, recurringDates, matchRecurring, upcoming, buildIcs,
     ledgerReady, countsAfter, ledgerCounts, accountBalances, unifiedEntries, periodReport, grabPot, grabExcluded, implicitCapital, mergeState,
     emptyState, migrate, dateKey, keyToDate, todayKey,
     lastKnownOdo, fuelModel, fuelSplit, fuelRate, priceOn, litersOf, fuelPriceStatus, shiftCalc,
