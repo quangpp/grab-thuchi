@@ -152,9 +152,8 @@
       ? `<section class="card"><div class="eyebrow">Hôm nay</div>
           <div class="metrics" style="margin-top:8px">
             <div class="metric"><div class="k">Tổng thu</div><div class="v">${fmtMoney(td.income)}</div></div>
-            <div class="metric"><div class="k">Lãi chưa trừ hao mòn</div><div class="v ${sgn(td.profit + td.wear)}">${fmtSigned(td.profit + td.wear)}</div></div>
-            <div class="metric"><div class="k">Hao mòn (ước tính)</div><div class="v">${fmtMoney(td.wear)}</div></div>
-            <div class="metric"><div class="k">Lãi sau hao mòn</div><div class="v ${sgn(td.profit)}">${fmtSigned(td.profit)}</div></div>
+            <div class="metric"><div class="k">Lãi (thu − xăng − chi)</div><div class="v ${sgn(td.profit)}">${fmtSigned(td.profit)}</div></div>
+            <div class="metric"><div class="k">Hao mòn (chỉ theo dõi)</div><div class="v">${fmtMoney(td.wear)}</div></div>
             <div class="metric"><div class="k">Km / giờ</div><div class="v">${fmtKm(td.km)} km ·${fmtDur(td.hours)}</div></div>
             <div class="metric"><div class="k">Lãi / giờ</div><div class="v">${fmtMoney(td.perHour)}</div></div>
           </div></section>` : '';
@@ -267,10 +266,9 @@
       <div class="flow">
         <div class="ln"><span>Thu (app${c.bonus ? ' + thưởng/tip' : ''})</span><b>${fmtMoney(c.income)}</b></div>
         <div class="ln"><span class="muted">− Xăng (ước theo km)</span><span>${fmtMoney(c.fuel)}</span></div>
-        <div class="ln mid"><span>Lãi chưa trừ hao mòn</span><span class="${sgn(c.profit + c.wear)}">${fmtSigned(c.profit + c.wear)}</span></div>
-        <div class="ln"><span class="muted">− Hao mòn xe (ước tính)</span><span>${fmtMoney(c.wear)}</span></div>
-        <div class="ln sum"><span>Lãi sau hao mòn</span><span class="${sgn(c.profit)}">${fmtSigned(c.profit)}</span></div>
+        <div class="ln sum"><span>Lãi ca</span><span class="${sgn(c.profit)}">${fmtSigned(c.profit)}</span></div>
       </div>
+      <div class="hint" style="margin:6px 0 0">Hao mòn ước tính ${fmtMoney(c.wear)}: chỉ để theo dõi, không trừ vào lãi. Tiền Grab được cộng đủ ${fmtMoney(c.income)}, xăng trừ khi bạn ghi đổ xăng.</div>
       <div class="metrics" style="margin:14px 0">
         <div class="metric"><div class="k">Lãi / km</div><div class="v">${fmtMoney(c.perKm)}</div></div>
         <div class="metric"><div class="k">Lãi / giờ</div><div class="v">${fmtMoney(c.perHour)}</div></div></div>
@@ -284,7 +282,7 @@
     const head = `<section class="card">
       <div class="eyebrow">${m.label}</div>
       <div class="metrics" style="margin-top:8px">
-        <div class="metric"><div class="k"><span class="badge ride">Chạy xe</span></div><div class="v">${fmtMoney(sum.rideExp)}</div><div class="muted small">chưa gồm xăng, hao mòn</div></div>
+        <div class="metric"><div class="k"><span class="badge ride">Chạy xe</span></div><div class="v">${fmtMoney(sum.rideExp)}</div><div class="muted small">chưa gồm xăng</div></div>
         <div class="metric"><div class="k"><span class="badge personal">Cá nhân</span></div><div class="v">${fmtMoney(sum.personal)}</div><div class="muted small">lấy từ tiền Grab</div></div>
         <div class="metric"><div class="k"><span class="badge saving">Để dành</span></div><div class="v">${fmtMoney(sum.saving)}</div></div>
         <div class="metric"><div class="k">Lợi nhuận chạy xe</div><div class="v ${sgn(sum.profit)}">${fmtSigned(sum.profit)}</div></div>
@@ -325,7 +323,7 @@
         <div class="ln" style="margin-top:6px"><span>Vốn ban đầu <span class="muted small">(${implicit ? 'chưa nhập, tính từ 0' : 'chốt ' + cd + ', ' + whenLabel(cap.when)})</span></span><span>${fmtMoney(p.cap)}</span></div>
         <div class="ln"><span>+ Thu nhập các ca <span class="muted small">(thu ròng + tip)</span></span><span>${fmtMoney(p.income)}</span></div>
         <div class="ln"><span>− Xăng đổ bằng Tiền Grab</span><span>${fmtMoney(p.fuelPaid)}</span></div>
-        <div class="ln"><span>− Bảo dưỡng, sửa xe đã trả</span><span>${fmtMoney(p.repairPaid)}</span></div>
+        <div class="ln"><span>− Bảo dưỡng trả bằng Tiền Grab</span><span>${fmtMoney(p.repairPaid)}</span></div>
         <div class="ln"><span>− Chi chạy xe khác</span><span>${fmtMoney(p.rideExp)}</span></div>
         <div class="ln"><span>− Chi cá nhân</span><span>${fmtMoney(p.personal)}</span></div>
         ${p.adjust ? `<div class="ln"><span>± Điều chỉnh sau kiểm kê</span><span>${fmtSigned(p.adjust)}</span></div>` : ''}
@@ -417,7 +415,7 @@
     openSheet(e ? 'Sửa khoản chi' : 'Thêm khoản chi', body);
   }
   function typeHint(t) {
-    return t === 'ride' ? 'Chi phí để chạy xe: trừ vào lợi nhuận. (Xăng và hao mòn đã tự tính theo km, đừng nhập lại.)'
+    return t === 'ride' ? 'Chi phí để chạy xe: trừ vào lợi nhuận. (Xăng đã tự tính theo km, đừng nhập lại.)'
       : t === 'personal' ? 'Tiền lấy từ thu nhập Grab để dùng riêng. Khoản chi cá nhân mới nên ghi ở tab Giao dịch (chọn tài khoản "Tiền Grab") để liên thông với sổ tài chính.'
         : 'Tiền bạn tách ra để dành từ thu nhập Grab.';
   }
@@ -481,7 +479,7 @@
 
     const maint = sortedDesc(S.maint, m => m.odo).slice(0, 15);
     const maintList = maint.length ? `<section class="card tight"><div class="group-h">Lịch sử bảo dưỡng</div>${maint.map(m =>
-      `<button class="row" data-act="edit-maint" data-id="${m.id}"><div class="l"><b>${esc(m.item)}</b><span class="muted">${keyLabel(m.date)} · odo ${fmtInt(m.odo)}${m.noMoney ? ' · không trừ Tiền Grab' : ''}${m.note ? ' · ' + esc(m.note) : ''}</span></div><div class="amt">${fmtMoney(m.cost)}</div></button>`).join('')}</section>` : '';
+      `<button class="row" data-act="edit-maint" data-id="${m.id}"><div class="l"><b>${esc(m.item)}</b><span class="muted">${keyLabel(m.date)} · odo ${fmtInt(m.odo)}${m.cost ? ' · ' + esc(acctName(L.maintAcct(m))) : ''}${m.note ? ' · ' + esc(m.note) : ''}</span></div><div class="amt">${fmtMoney(m.cost)}</div></button>`).join('')}</section>` : '';
 
     // Km Grab và km ngoài Grab (đi làm, việc riêng) theo mốc đổ xăng
     // Mốc thống kê: lần đầu lấy theo lần đổ xăng có odo gần nhất, sau đó giữ nguyên (bấm "Đặt lại mốc" để đổi)
@@ -550,14 +548,20 @@
 
   function maintSheet(m, preset) {
     const item = m ? m.item : (preset || 'Nhớt');
+    // Nguồn tiền: bạn tự chọn mỗi lần (không đặt sẵn); khi sửa thì giữ lựa chọn đã lưu
+    const opts = acctOptions(true);
+    if (!opts.some(o => o.id === GRAB)) opts.push({ id: GRAB, name: 'Tiền Grab' });
+    opts.push({ id: 'none', name: 'Không trừ tiền' });
+    const sel = m ? L.maintAcct(m) : '';
     openSheet(m ? 'Sửa bảo dưỡng' : 'Ghi bảo dưỡng', `
       <label class="l">Hạng mục</label>
       <div class="chips" id="chips">${L.MAINT_ITEMS.map(i => `<button type="button" class="chip ${i === item ? 'on' : ''}" data-act="pick-item" data-c="${esc(i)}">${esc(i)}</button>`).join('')}</div>
       <input type="hidden" id="f-item" value="${esc(item)}">
       ${moneyField('f-amt', 'Chi phí (gồm công)', m ? m.cost : '', { focus: !m })}
       ${intField('f-odo', 'Odo lúc làm', m ? m.odo : L.lastKnownOdo(S), { suf: 'km' })}
-      <label class="check"><input type="checkbox" id="f-nomoney" ${m && m.noMoney ? 'checked' : ''}> Không trừ vào Tiền Grab (chi phí đã ghi ở nơi khác, vd quẹt thẻ)</label>
-      <div class="hint" style="margin:-4px 0 8px">Chỉ lưu làm mốc bảo dưỡng và để tham khảo hao mòn; không vào Tiền Grab và báo cáo thu chi, nên không bị tính hai lần.</div>
+      <label class="l">Trả bằng</label>
+      ${payChips('mpay', sel, opts)}
+      <div class="hint" style="margin:-6px 0 10px">Chọn "Không trừ tiền" nếu chỉ ghi mốc, hoặc khoản này đã ghi ở nơi khác.</div>
       ${textField('f-note', 'Ghi chú (tuỳ chọn)', m ? m.note : '', 'loại nhớt, tiệm...')}
       ${dateField('f-date', 'Ngày', m ? m.date : L.todayKey())}
       <div class="err" id="err"></div>
@@ -653,11 +657,11 @@
       <div class="tile out"><div class="k">TỔNG CHI</div>${tv('', tileMoney(m.totalSpend))}</div>
       <div class="tile"><div class="k">CÒN LẠI</div>${tv(sgn(m.remain), (m.remain > 0 ? '+' : '') + tileMoney(m.remain))}</div></div>
       <div class="tiles two">
-        <div class="tile"><div class="k">LÃI CHƯA TRỪ HAO MÒN</div>${tv(sgn(m.profit + m.wear), (m.profit + m.wear > 0 ? '+' : '') + tileMoney(m.profit + m.wear))}</div>
-        <div class="tile"><div class="k">HAO MÒN ƯỚC TÍNH</div>${tv('', tileMoney(m.wear))}</div></div>`;
+        <div class="tile"><div class="k">LÃI CHẠY XE</div>${tv(sgn(m.profit), (m.profit > 0 ? '+' : '') + tileMoney(m.profit))}</div>
+        <div class="tile"><div class="k">HAO MÒN (THEO DÕI)</div>${tv('', tileMoney(m.wear))}</div></div>`;
 
     // Tầng 1
-    const segs = [['Xăng', m.fuel, '#e0a030'], ['Hao mòn xe', m.wear, '#8e7cc3'], ['Chi chạy xe khác', m.rideExp, '#4a90d9'], ['Lợi nhuận', Math.max(0, m.profit), 'var(--pos)']];
+    const segs = [['Xăng', m.fuel, '#e0a030'], ['Chi chạy xe khác', m.rideExp, '#4a90d9'], ['Lợi nhuận', Math.max(0, m.profit), 'var(--pos)']];
     const tot = segs.reduce((a, s) => a + s[1], 0) || 1;
     const catLines = (obj) => Object.keys(obj).sort((a, b) => obj[b] - obj[a]).map(k => `<div class="ln sub"><span>${esc(k)}</span><span>${fmtMoney(obj[k])}</span></div>`).join('');
     html += `<section class="card flow"><div class="eyebrow">Chạy xe có lời không?</div>
@@ -668,13 +672,13 @@
       <div class="ln"><span>− Xăng <span class="muted small">(ước theo km)</span></span><span>${fmtMoney(m.fuel)}</span></div>
       <div class="ln"><span>− Chi phí chạy xe khác</span><span>${fmtMoney(m.rideExp)}</span></div>
       ${catLines(m.rideCats)}
-      <div class="ln mid"><span>Lãi chưa trừ hao mòn</span><span class="${sgn(m.profit + m.wear)}">${fmtSigned(m.profit + m.wear)}</span></div>
-      <div class="ln"><span>− Hao mòn xe <span class="muted small">(ước tính theo km)</span></span><span>${fmtMoney(m.wear)}</span></div>
-      <div class="ln sum"><span>Lợi nhuận sau hao mòn</span><span class="${sgn(m.profit)}">${fmtSigned(m.profit)}</span></div></section>`;
+      <div class="ln sum"><span>Lãi chạy xe</span><span class="${sgn(m.profit)}">${fmtSigned(m.profit)}</span></div>
+      <div class="hint" style="margin:6px 0 0">Hao mòn ước tính ${fmtMoney(m.wear)}: chỉ để theo dõi, không trừ vào lãi.</div></section>`;
 
     // Tầng 2
     html += `<section class="card flow"><div class="eyebrow">Tiền Grab đi đâu?</div>
-      <div class="ln" style="margin-top:6px"><span>Lợi nhuận chạy xe</span><b>${fmtSigned(m.profit)}</b></div>
+      <div class="ln" style="margin-top:6px"><span>Lãi chạy xe</span><b>${fmtSigned(m.profit)}</b></div>
+      ${m.repairGrab ? `<div class="ln"><span>− Bảo dưỡng trả bằng Tiền Grab</span><span>${fmtMoney(m.repairGrab)}</span></div>` : ''}
       <div class="ln"><span>− Chi tiêu cá nhân</span><span>${fmtMoney(m.personal)}</span></div>
       ${catLines(m.personalCats)}
       <div class="ln"><span>− Để dành</span><span>${fmtMoney(m.saving)}</span></div>
@@ -744,7 +748,7 @@
       sub = [acctName(e.acct), e.note].filter(Boolean).join(' · ');
       amt = (e.type === 'income' ? '+' : '−') + fmtMoney(e.amount); cls = e.type === 'income' ? 'pos' : 'neg';
     }
-    if ((e.src === 'tx' || (e.src === 'fill' && e.acct !== GRAB && e.acct !== 'none')) && S.ledger.start && !L.ledgerCounts(S, e.date)) sub += (sub ? ' · ' : '') + 'chỉ tham khảo, không tính vào số dư';
+    if ((e.src === 'tx' || ((e.src === 'fill' || e.src === 'maint') && e.acct !== GRAB && e.acct !== 'none')) && S.ledger.start && !L.ledgerCounts(S, e.date)) sub += (sub ? ' · ' : '') + 'chỉ tham khảo, không tính vào số dư';
     return `<button class="row" data-act="${act}" data-id="${e.id}"><div class="l"><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></div><div class="amt ${cls}">${amt}</div></button>`;
   }
 
@@ -1090,7 +1094,7 @@
     const errors = issues.filter(i => i.sev === 'error'), warns = issues.filter(i => i.sev !== 'error');
     const b = L.accountBalances(S);
     const refOnly = S.tx.filter(t => S.ledger.start && !t.adj && !L.ledgerCounts(S, t.date)).length;
-    const rowOf = (i, cls) => `<button class="row" ${i.kind === 'tx' ? `data-act="edit-tx" data-id="${i.id}"` : i.kind === 'rec' ? `data-act="edit-rec" data-id="${i.id}"` : i.kind === 'fill' ? `data-act="edit-fill" data-id="${i.id}"` : 'data-act="tab" data-tab="plan"'}><div class="l"><b class="${cls}">${cls === 'neg' ? '⚠️' : 'ℹ️'} ${esc(i.msg)}</b><span class="muted">Bấm để xem và sửa</span></div></button>`;
+    const rowOf = (i, cls) => `<button class="row" ${i.kind === 'tx' ? `data-act="edit-tx" data-id="${i.id}"` : i.kind === 'rec' ? `data-act="edit-rec" data-id="${i.id}"` : i.kind === 'fill' ? `data-act="edit-fill" data-id="${i.id}"` : i.kind === 'maint' ? `data-act="edit-maint" data-id="${i.id}"` : 'data-act="tab" data-tab="plan"'}><div class="l"><b class="${cls}">${cls === 'neg' ? '⚠️' : 'ℹ️'} ${esc(i.msg)}</b><span class="muted">Bấm để xem và sửa</span></div></button>`;
     return `<section class="card"><h2>Kiểm tra dữ liệu</h2>
       ${errors.length ? `<div class="alert bad" style="margin:0 0 8px"><div><b>${errors.length} chỗ lệch:</b> số tiền của các giao dịch này không được tính ở đâu cả.</div></div><div class="card tight" style="box-shadow:none;margin:0 0 10px">${errors.map(i => rowOf(i, 'neg')).join('')}</div>` : ''}
       ${warns.length ? `<div class="alert" style="margin:0 0 8px"><div><b>${warns.length} điểm cần xem:</b> số liệu vẫn được tính nhưng có thể chưa đúng ý bạn.</div></div><div class="card tight" style="box-shadow:none;margin:0 0 10px">${warns.map(i => rowOf(i, '')).join('')}</div>` : ''}
@@ -1202,8 +1206,8 @@
       </section>
       <section class="card"><h2>Cách tính</h2><div class="muted small" style="line-height:1.55">
         <b>Xăng của ca</b> = km × mức tiêu hao (lít/100km) × giá xăng của ngày chạy.<br>
-        <b>Hao mòn</b> = km × đơn giá hao mòn (chỉ để ước tính lãi, không phải tiền cần tách riêng).<br>
-        <b>Lãi ca</b> = thu ròng app + tip/thưởng − xăng − hao mòn.<br>
+        <b>Hao mòn</b> = km × đơn giá hao mòn, chỉ để theo dõi: không trừ vào lãi, không trừ tiền.<br>
+        <b>Lãi ca</b> = thu ròng app + tip/thưởng − xăng (ước theo km).<br>
         Hóa đơn xăng và bảo dưỡng không cộng thẳng vào chi phí lãi (đã tính theo km); chúng dùng để học mức tiêu hao và là tiền thật ra khỏi túi ở "Tiền Grab" và sổ tài chính.</div></section>`;
   }
 
@@ -1388,8 +1392,8 @@
   A['del-debt'] = el => {
     const id = el.dataset.id;
     const n = S.tx.filter(t => t.debt === id || t.acct === id).length;
-    const nf = S.fills.filter(x => x.acct === id).length;
-    if (nf) { toast(`Thẻ đang dùng cho ${nf} lần đổ xăng, hãy đổi tài khoản ở các lần đó trước`); return; }
+    const nf = S.fills.concat(S.maint).filter(x => x.acct === id).length;
+    if (nf) { toast(`Thẻ đang dùng cho ${nf} lần đổ xăng/bảo dưỡng, hãy đổi tài khoản ở các lần đó trước`); return; }
     if (n) { toast(`Khoản nợ đang có ${n} giao dịch, hãy xoá chúng trước`); return; }
     if (!confirm('Xoá khoản nợ này?')) return;
     S.debts = S.debts.filter(d => d.id !== id); save(); closeSheet(); render(); toast('Đã xoá khoản nợ');
@@ -1514,8 +1518,8 @@
   A['del-account'] = el => {
     const id = el.dataset.id;
     const n = S.tx.filter(t => t.acct === id || t.to === id).length;
-    const nf = S.fills.filter(x => x.acct === id).length;
-    if (nf) { toast(`Tài khoản đang dùng cho ${nf} lần đổ xăng, hãy đổi tài khoản ở các lần đó trước`); return; }
+    const nf = S.fills.concat(S.maint).filter(x => x.acct === id).length;
+    if (nf) { toast(`Tài khoản đang dùng cho ${nf} lần đổ xăng/bảo dưỡng, hãy đổi tài khoản ở các lần đó trước`); return; }
     if (n) { toast(`Tài khoản đang có ${n} giao dịch, hãy xoá hoặc chuyển chúng trước`); return; }
     if (!confirm('Xoá tài khoản này?')) return;
     S.accounts = S.accounts.filter(a => a.id !== id);
@@ -1792,8 +1796,10 @@
     const cost = getInt('f-amt'), odo = getInt('f-odo');
     if (isNaN(cost) || cost < 0) return setErr('Nhập chi phí.');
     if (isNaN(odo) || odo <= 0) return setErr('Nhập odo lúc làm.');
-    const data = { item: val('f-item') || 'Khác', cost, odo, note: val('f-note'), date: val('f-date') || L.todayKey(), noMoney: $('#f-nomoney').checked };
-    if (el.dataset.id) Object.assign(S.maint.find(x => x.id === el.dataset.id), data);
+    const acct = val('f-mpay') || (cost === 0 ? 'none' : ''); // chi phí 0 thì không cần chọn nguồn
+    if (!acct) return setErr('Chọn nguồn tiền thanh toán.');
+    const data = { item: val('f-item') || 'Khác', cost, odo, note: val('f-note'), date: val('f-date') || L.todayKey(), acct };
+    if (el.dataset.id) { const old = S.maint.find(x => x.id === el.dataset.id); Object.assign(old, data); delete old.noMoney; delete old.fromFund; }
     else S.maint.push(Object.assign({ id: uid() }, data));
     save(); closeSheet(); render(); toast('Đã lưu bảo dưỡng');
   };
@@ -1904,7 +1910,7 @@
     if (!confirm('Làm lại sổ tài chính?\n\nSẽ xoá: ' + S.accounts.length + ' tài khoản, ' + S.tx.length + ' giao dịch, ' + S.debts.length + ' khoản nợ, ' + S.recurring.length + ' khoản định kỳ và ngày bắt đầu sổ.\nGIỮ NGUYÊN: ca chạy, đổ xăng, bảo dưỡng, vốn Grab.\n\nKhông thể hoàn tác (hãy xuất file sao lưu trước).')) return;
     if (!confirm('Chắc chắn xoá sổ tài chính để nhập lại?')) return;
     S.accounts = []; S.tx = []; S.debts = []; S.recurring = [];
-    S.fills.forEach(f => { if (f.acct && f.acct !== GRAB) f.acct = 'none'; });
+    S.fills.concat(S.maint).forEach(x => { if (x.acct && x.acct !== GRAB) x.acct = 'none'; });
     delete S.settings.fillAcct;
     S.ledger = { start: null, lastAcct: null };
     save(); render(true); toast('Đã xoá sổ tài chính. Hãy thêm tài khoản và đặt ngày bắt đầu sổ.');

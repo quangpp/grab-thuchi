@@ -224,7 +224,7 @@
     const net = sh.net || 0, bonus = (sh.bonus || 0) + extras;
     const income = net + bonus;
     const fuel = km * frPerKm, wear = km * wr;
-    const profit = income - fuel - wear;
+    const profit = income - fuel; // hao mòn (wear) chỉ để theo dõi, không trừ vào lãi
     return {
       km, hours, net, bonus, income, fuel, wear, profit,
       perKm: km > 0 ? profit / km : 0,
@@ -312,10 +312,11 @@
       else if (e.type === 'saving') { r.saving += e.amount; addTo(r.savingCats, e.category, e.amount); }
       else { r.personal += e.amount; addTo(r.personalCats, e.category, e.amount); }
     });
-    r.cost = r.fuel + r.wear + r.rideExp;          // chi phí chạy xe
+    r.cost = r.fuel + r.rideExp;                   // chi phí chạy xe (hao mòn r.wear chỉ theo dõi)
     r.profit = r.income - r.cost;                  // lợi nhuận chạy xe
     r.totalSpend = r.cost + r.personal;            // tổng chi (chạy xe + cá nhân)
-    r.remain = r.profit - r.personal - r.saving;   // còn lại chưa phân bổ
+    r.repairGrab = s.maint.reduce((a, m) => a + (inR(m.date) && maintAcct(m) === GRAB_ACCT ? m.cost : 0), 0); // bảo dưỡng trả thật bằng Tiền Grab
+    r.remain = r.profit - r.repairGrab - r.personal - r.saving; // còn lại chưa phân bổ
     r.perKm = r.km > 0 ? r.profit / r.km : 0;
     r.perHour = r.hours > 0 ? (r.profit - r.untimedProfit) / r.hours : 0;
     return r;
@@ -386,7 +387,7 @@
     });
     s.fills.forEach(f => { if (after(f.date) && fillAcct(f) === GRAB_ACCT) p.fuelPaid += f.amount; });
     s.maint.forEach(m => {
-      if (!after(m.date) || m.noMoney) return; // noMoney: chi phí đã ghi ở nơi khác (vd quẹt thẻ), chỉ lưu để làm mốc/tham khảo
+      if (!after(m.date) || maintAcct(m) !== GRAB_ACCT) return;
       p.repairPaid += m.cost;
     });
     s.expenses.forEach(e => {
@@ -416,10 +417,13 @@
 
   // ---------- Tiền đổ xăng lấy từ đâu ----------
   const fillAcct = f => f.acct || GRAB_ACCT; // lần đổ cũ (chưa chọn) vẫn tính vào Tiền Grab
-  // Mọi khoản làm đổi số dư: giao dịch ở sổ + tiền đổ xăng trả bằng tài khoản/thẻ khác Tiền Grab
+  // Nguồn tiền bảo dưỡng: bản ghi cũ chưa chọn thì tính Tiền Grab, trừ khi đã đánh dấu "không trừ" (noMoney)
+  const maintAcct = m => m.acct || (m.noMoney ? 'none' : GRAB_ACCT);
+  // Mọi khoản làm đổi số dư: giao dịch ở sổ + tiền đổ xăng, bảo dưỡng trả bằng tài khoản/thẻ khác Tiền Grab
   function moneyMoves(s) {
-    return s.tx.concat(s.fills.filter(f => fillAcct(f) !== GRAB_ACCT && f.acct !== 'none')
-      .map(f => ({ id: 'fill:' + f.id, type: 'expense', acct: f.acct, amount: f.amount, date: f.date })));
+    const other = (list, prefix, acctOf, amtOf) => list.filter(x => acctOf(x) !== GRAB_ACCT && acctOf(x) !== 'none')
+      .map(x => ({ id: prefix + x.id, type: 'expense', acct: acctOf(x), amount: amtOf(x), date: x.date }));
+    return s.tx.concat(other(s.fills, 'fill:', fillAcct, f => f.amount), other(s.maint, 'maint:', maintAcct, m => m.cost));
   }
 
   // ---------- Sổ tài chính: tài khoản, số dư, giao dịch ----------
@@ -517,6 +521,7 @@
       } else if (!isPayer(t.acct)) issues.push({ kind: 'tx', id: t.id, msg: 'Giao dịch thuộc tài khoản không còn tồn tại' });
     });
     s.fills.forEach(f => { if (f.acct && f.acct !== 'none' && !isPayer(f.acct)) issues.push({ kind: 'fill', id: f.id, msg: 'Lần đổ xăng trả bằng tài khoản không còn tồn tại' }); });
+    s.maint.forEach(m => { if (m.acct && m.acct !== 'none' && !isPayer(m.acct)) issues.push({ kind: 'maint', id: m.id, msg: 'Bảo dưỡng trả bằng tài khoản không còn tồn tại' }); });
     s.recurring.forEach(r => { if (r.acct && !isPayer(r.acct)) issues.push({ kind: 'rec', id: r.id, msg: 'Khoản định kỳ "' + r.name + '" trỏ tới tài khoản không còn tồn tại' }); });
     if (s.ledger && s.ledger.lastAcct && !isPayer(s.ledger.lastAcct)) issues.push({ kind: 'last', id: 'last', msg: 'Tài khoản dùng gần nhất không còn tồn tại' });
     issues.forEach(i => { i.sev = 'error'; });
@@ -758,7 +763,7 @@
       out.push({ src: 'shift', id: sh.id, date: k, type: 'income', amount: c.income, cat: 'Grab · thu nhập ca', note: '', acct: GRAB_ACCT, at: sh.start });
     });
     s.fills.forEach(f => { if (inR(f.date)) out.push({ src: 'fill', id: f.id, date: f.date, type: 'expense', amount: f.amount, cat: 'Grab · Xăng', note: '', acct: fillAcct(f) }); });
-    s.maint.forEach(m => { if (inR(m.date) && !m.noMoney) out.push({ src: 'maint', id: m.id, date: m.date, type: 'expense', amount: m.cost, cat: 'Grab · Bảo dưỡng xe', note: m.item, acct: GRAB_ACCT }); });
+    s.maint.forEach(m => { if (inR(m.date) && maintAcct(m) !== 'none') out.push({ src: 'maint', id: m.id, date: m.date, type: 'expense', amount: m.cost, cat: 'Grab · Bảo dưỡng xe', note: m.item, acct: maintAcct(m) }); });
     s.expenses.forEach(e => {
       if (!inR(e.date) || e.type === 'saving') return;
       out.push({
@@ -834,7 +839,7 @@
   const api = {
     DEFAULT_SETTINGS, CATS, TYPE_LABEL, MAINT_ITEMS, TX_CATS, ACCT_KINDS, GRAB_ACCT,
     checkIntegrity, repairIntegrity,
-    debtBalance, moneyMoves, fillAcct, cardInterestBase, cardInterestHistory, cardPctPerYear, loanSchedule, loanNextPayment, loanPayoff, loanDue, loanLastCut, loanInterest,
+    debtBalance, moneyMoves, fillAcct, maintAcct, cardInterestBase, cardInterestHistory, cardPctPerYear, loanSchedule, loanNextPayment, loanPayoff, loanDue, loanLastCut, loanInterest,
     addDays, daysBetween, monthDay, shiftWeekend, nextMonthly, recurringDates, matchRecurring, upcoming, buildIcs,
     ledgerReady, countsAfter, ledgerCounts, accountBalances, unifiedEntries, periodReport, grabPot, grabExcluded, implicitCapital, mergeState,
     emptyState, migrate, dateKey, keyToDate, todayKey,
