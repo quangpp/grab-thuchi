@@ -423,12 +423,53 @@
   }
 
   // ---------------------------------------------------------------- màn hình: XE
+  function healthCard() {
+    const h = L.vehicleHealth(S);
+    const dec = (n, d) => n.toFixed(d == null ? 1 : d).replace('.', ',');
+    const names = a => a.map(p => esc(p.item)).join(', ');
+    const title = { bad: 'Cần bảo dưỡng ngay', warn: 'Có mục cần để ý', ok: 'Chưa thấy gì bất thường', none: 'Chưa đủ dữ liệu' }[h.level];
+    const notes = [];
+    if (h.over.length) notes.push('Quá hạn: ' + names(h.over));
+    if (h.soon.length) notes.push('Sắp đến hạn: ' + names(h.soon));
+    if (h.thirsty) notes.push(`Hao xăng hơn trước ${Math.round(h.change * 100)}%: nên kiểm tra áp suất lốp, lọc gió, bugi, sên`);
+    if (h.missing.length) notes.push('Chưa có mốc nên chưa theo dõi được: ' + names(h.missing));
+    const cls = { bad: 'bad', warn: '', ok: 'ok', none: '' }[h.level];
+
+    let fuel;
+    if (!h.all) {
+      fuel = '<div class="hint" style="margin:0">Chưa đo được mức hao xăng. Đổ đầy bình và ghi odo ít nhất 2 lần.</div>';
+    } else {
+      const r = h.recent;
+      const trend = h.change == null ? '<span class="muted">chưa đủ để so (cần 6 khoảng đo)</span>'
+        : Math.abs(h.change) < 0.005 ? '<b>không đổi</b>'
+        : `<b class="${h.thirsty ? 'neg' : h.change < 0 ? 'pos' : ''}">${h.change > 0 ? 'hao hơn' : 'tiết kiệm hơn'} ${Math.round(Math.abs(h.change) * 100)}%</b>`;
+      const bars = h.list.slice(-8), mx = Math.max(...bars.map(i => i.l100));
+      fuel = `<div class="big">${dec(r.kmPerL)} <span class="muted" style="font-size:18px">km/lít</span></div>
+        <div class="muted small" style="margin-bottom:6px">${dec(r.l100, 2)} lít/100km · đo thật ${r.n} khoảng đổ đầy gần nhất (${fmtInt(r.km)} km)</div>
+        <div class="kv"><span>So với trước đó</span>${trend}</div>
+        <div class="kv"><span>Tiền xăng thực tế</span><b>${fmtInt(r.perKm)}đ/km</b></div>
+        <div class="kv"><span>Mỗi lần đổ đầy đi được</span><b>≈ ${fmtInt(r.km / r.n)} km</b></div>
+        <div class="group-h" style="margin-top:10px">Lít/100km qua từng khoảng</div>
+        ${bars.map(i => `<div style="margin:0 0 8px"><div class="kv" style="margin:0;padding:0;font-size:13.5px"><span>${dmOf(i.from)} → ${dmOf(i.to)} · ${fmtInt(i.km)} km</span><b>${dec(i.l100, 2)}</b></div>
+          <div class="progress ${i.odd ? 'warn' : ''}" style="margin:3px 0 0;height:6px"><i style="width:${Math.round(i.l100 / mx * 100)}%"></i></div></div>`).join('')}
+        ${bars.some(i => i.odd) ? '<div class="hint" style="margin:0">Thanh vàng lệch nhiều so với trung bình: kiểm tra có quên ghi lần đổ, sai odo hoặc chưa đầy bình.</div>' : ''}`;
+    }
+    const run = `<div class="kv"><span>Quãng đường mỗi ngày</span>${h.pace ? `<b>≈ ${fmtInt(h.pace.perDay)} km</b>` : '<span class="muted">cần odo cách nhau 7 ngày</span>'}</div>
+      ${h.pace ? `<div class="hint" style="margin:-2px 0 0">${fmtInt(h.pace.km)} km trong ${h.pace.days} ngày gần đây, gồm cả đi làm.</div>` : ''}
+      ${h.all ? `<div class="kv"><span>Tổng đã đo</span><b>${fmtInt(h.all.km)} km · ${dec(h.all.liters)} lít</b></div>` : ''}`;
+    return `<section class="card"><div class="eyebrow">Sức khỏe xe</div>
+      <div class="alert ${cls}" style="margin:8px 0 12px;display:block"><b>${title}</b>${notes.map(n => `<div class="small">${n}</div>`).join('')}</div>
+      ${fuel}${run}
+      <div class="hint" style="margin:8px 0 0">Đây là số đo từ những gì bạn ghi, không thay cho việc thợ kiểm tra xe. Kẹt xe, chở nặng cũng làm hao xăng hơn.</div></section>`;
+  }
+
   function viewCar() {
     const cur = L.lastKnownOdo(S);
     const oil = L.oilStatus(S);
     const fr = L.fuelRate(S);
     const legacyShifts = S.shifts.filter(sh => sh.fuelPrice == null).length;
     const sug = L.wearSuggestion(S);
+    const pace = L.kmPerDay(S);
 
     const oilCard = `<section class="card"><div class="eyebrow">Bảo dưỡng định kỳ</div>
       ${L.PARTS.map(p => {
@@ -436,9 +477,10 @@
         if (!st.has) return `<div class="part"><div class="kv" style="margin:0"><span>${p.icon} ${esc(p.item)}</span><button class="btn sm" data-act="add-maint" data-item="${esc(p.item)}" style="margin:0">Ghi mốc</button></div>
           <div class="hint" style="margin:2px 0 8px">Chưa có mốc. Ghi lần thay gần nhất (odo, chi phí nhập 0 nếu không nhớ) để đếm km, chu kỳ ${fmtInt(st.iv)} km.</div></div>`;
         const cls = st.remaining < 0 ? 'over' : L.partDueSoon(st) ? 'warn' : '';
+        const eta = pace && st.remaining > 0 ? Math.round(st.remaining / pace.perDay) : null;
         return `<div class="part"><div class="kv" style="margin:0"><span>${p.icon} ${esc(p.item)}</span><b class="${st.remaining < 0 ? 'neg' : ''}">${st.remaining >= 0 ? 'còn ' + fmtInt(st.remaining) + ' km' : 'quá hạn ' + fmtInt(-st.remaining) + ' km'}</b></div>
           <div class="progress ${cls}"><i style="width:${Math.round(st.pct * 100)}%"></i></div>
-          <div class="muted small">Đã đi ${fmtInt(st.since)}/${fmtInt(st.iv)} km kể từ lần thay (odo ${fmtInt(st.lastOdo)})</div>
+          <div class="muted small">Đã đi ${fmtInt(st.since)}/${fmtInt(st.iv)} km kể từ lần thay (odo ${fmtInt(st.lastOdo)})${eta != null && eta <= 365 ? ` · còn khoảng ${eta} ngày (≈ ${dmOf(L.addDays(L.todayKey(), eta))})` : ''}</div>
           <button class="link" data-act="add-maint" data-item="${esc(p.item)}" style="margin:2px 0 12px">Ghi lần thay mới ›</button></div>`;
       }).join('')}
       <div class="hint" style="margin:0">Chu kỳ chỉnh ở Grab → Thông số. Số km ban đầu chỉ là ước tính, hãy chỉnh theo sổ bảo dưỡng và thực tế của bạn.</div></section>`;
@@ -507,7 +549,7 @@
             <div class="kv" style="margin:0;font-size:13.5px"><span class="muted">Ngoài Grab ${fmtInt(i.other)} km</span><span>≈ ${fmtMoney(Math.round(i.costOther))}</span></div></div>`).join('')}` : ''}
         <div class="hint" style="margin:6px 0 0">Km ngoài Grab = km xe đi (theo odo) − km các ca. Tiền xăng mỗi khoảng chia theo tỉ lệ km, nên là ước tính; ca nhập bù chỉ có km được xếp theo ngày. Mốc chỉ đặt một lần, đổ xăng thêm không làm số cộng dồn bị reset; con số cập nhật mỗi khi bạn nhập odo mới.</div></section>`;
     }
-    return head + oilCard + splitCard + rates + fillList + maintList;
+    return head + healthCard() + oilCard + splitCard + rates + fillList + maintList;
   }
 
   function odoSheet() {

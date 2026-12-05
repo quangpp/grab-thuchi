@@ -357,6 +357,53 @@
   // Sắp tới hạn: còn ≤ 300 km với nhớt, ≤ 10% chu kỳ với các hạng mục khác
   const partDueSoon = st => st.has && st.remaining <= (st.item === 'Nhớt' ? 300 : Math.round(st.iv * 0.1));
 
+  // ---------- Sức khỏe xe ----------
+  // Km trung bình mỗi ngày, đo từ các lần ghi odo trong 45 ngày gần nhất (cần cách nhau ít nhất 7 ngày)
+  function kmPerDay(s, today) {
+    const t = today || todayKey(), from = addDays(t, -45);
+    const pts = [];
+    const take = (date, odo) => { if (date && date >= from && date <= t && Number(odo) > 0) pts.push({ date, odo: Number(odo) }); };
+    s.fills.forEach(x => take(x.date, x.odo));
+    s.maint.forEach(x => take(x.date, x.odo));
+    s.odoLog.forEach(x => take(x.date, x.odo));
+    s.shifts.forEach(x => { const d = dateKey(new Date(x.start)); take(d, x.odoStart); take(d, x.odoEnd); });
+    if (pts.length < 2) return null;
+    pts.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.odo - b.odo));
+    const first = pts[0], last = pts.reduce((a, p) => (p.odo >= a.odo ? p : a), first);
+    const days = daysBetween(first.date, last.date), km = last.odo - first.odo;
+    return days >= 7 && km > 0 ? { perDay: km / days, km, days } : null;
+  }
+
+  // Số đo thật giữa các lần đổ đầy bình: mức tiêu hao, xu hướng, tiền xăng/km, và tình trạng các hạng mục
+  function vehicleHealth(s, today) {
+    const list = fuelSplit(s).intervals.filter(i => i.liters > 0)
+      .map(i => ({ from: i.from, to: i.to, km: i.km, liters: i.liters, cost: i.cost, l100: i.liters / i.km * 100 }));
+    const sum = a => {
+      if (!a.length) return null;
+      const t = a.reduce((x, i) => ({ km: x.km + i.km, liters: x.liters + i.liters, cost: x.cost + i.cost }), { km: 0, liters: 0, cost: 0 });
+      return Object.assign(t, { n: a.length, l100: t.liters / t.km * 100, kmPerL: t.km / t.liters, perKm: t.cost / t.km });
+    };
+    const all = sum(list);
+    // Khoảng lệch hơn 40% so với trung bình thường do quên ghi một lần đổ, nhập sai odo hoặc chưa đổ đầy thật
+    list.forEach(i => { i.odd = list.length >= 3 && Math.abs(i.l100 / all.l100 - 1) > 0.4; });
+    const recent = sum(list.slice(-3));
+    const before = sum(list.slice(0, -3).slice(-10));
+    // Chỉ so sánh khi mỗi bên đủ 3 khoảng và đủ xa, tránh báo động vì nhiễu
+    const change = before && before.n >= 3 && recent.km >= 200 && before.km >= 200 ? recent.l100 / before.l100 - 1 : null;
+    const pace = kmPerDay(s, today);
+    const parts = PARTS.map(p => {
+      const st = partStatus(s, p.item);
+      if (st.has && pace) st.daysLeft = Math.max(0, Math.round(st.remaining / pace.perDay));
+      return st;
+    });
+    const over = parts.filter(p => p.has && p.remaining < 0);
+    const soon = parts.filter(p => p.has && p.remaining >= 0 && partDueSoon(p));
+    const missing = parts.filter(p => !p.has);
+    const thirsty = change != null && change > 0.1;
+    const level = over.length ? 'bad' : (soon.length || thirsty) ? 'warn' : (missing.length === parts.length && !all) ? 'none' : 'ok';
+    return { list, all, recent, before, change, thirsty, pace, parts, over, soon, missing, level };
+  }
+
   // Gợi ý hiệu chỉnh đơn giá hao mòn: tổng tiền bảo dưỡng thật / tổng km xe đi (kể từ mốc bảo dưỡng đầu tiên)
   function wearSuggestion(s) {
     const m = s.maint.slice().sort((a, b) => a.odo - b.odo);
@@ -849,7 +896,7 @@
     emptyState, migrate, dateKey, keyToDate, todayKey,
     lastKnownOdo, fuelModel, fuelSplit, fuelRate, priceOn, litersOf, fuelPriceStatus, shiftCalc,
     dayRange, weekRange, monthRange, allRange, rangeFor, summarize, series,
-    oilStatus, partStatus, partDueSoon, PARTS, wearSuggestion, lastDayOfPrevMonth, cashPosition,
+    oilStatus, partStatus, partDueSoon, PARTS, kmPerDay, vehicleHealth, wearSuggestion, lastDayOfPrevMonth, cashPosition,
     fmtInt, fmtKm, fmtMoney, fmtSigned, fmtShort, fmtDur, parseMoney,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
