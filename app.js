@@ -496,13 +496,13 @@
 
     const rates = `<section class="card"><div class="eyebrow">Đơn giá đang dùng để tính lãi</div>
       <div class="kv" style="margin-top:6px"><span>Mức tiêu hao</span><b>${fr.l100.toFixed(2).replace('.', ',')} lít/100km</b></div>
-      <div class="hint" style="margin:-2px 0 6px">${fr.source === 'learned' ? `Học từ ${fr.n} khoảng đổ đầy bình (${fmtInt(fr.dist)} km, ${fr.liters.toFixed(1).replace('.', ',')} lít), không phụ thuộc giá xăng.` : 'Đang dùng số ước tính ở Cài đặt. Đổ đầy bình ≥ 2 lần kèm odo (tổng ≥ 100 km) thì app tự học số thật.'}</div>
+      <div class="hint" style="margin:-2px 0 6px">${fr.source === 'learned' ? `Học từ ${fr.n} khoảng đổ đầy bình (${fmtInt(fr.dist)} km, ${fr.liters.toFixed(1).replace('.', ',')} lít), không phụ thuộc giá xăng.` : 'Đang dùng số ước tính ở Grab → Thông số. Đổ đầy bình ≥ 2 lần kèm odo (tổng ≥ 100 km) thì app tự học số thật.'}</div>
       <div class="kv"><span>Giá xăng hôm nay</span><b>${fmtInt(fr.price)}đ/lít</b></div>
       <div class="hint" style="margin:-2px 0 6px">Xăng mỗi ca = km × mức tiêu hao × giá xăng của ngày chạy. Giá đổi chỉ ảnh hưởng các ca từ ngày đó trở đi.</div>
       <div class="kv"><span>→ Xăng hiện tại</span><b>${fmtInt(fr.rate)}đ/km</b></div>
       ${legacyShifts ? `<div class="alert" style="margin:10px 0"><div><b>${legacyShifts} ca</b> đang dùng đơn giá xăng/km cũ đã lưu. Bấm để tính lại theo mức tiêu hao mới và giá xăng đúng ngày chạy.</div><button class="btn sm" data-act="recalc-fuel" style="margin:0">Tính lại</button></div>` : ''}
       <div class="kv"><span>Hao mòn xe</span><b>${fmtInt(S.settings.wearPerKm)}đ/km</b></div>
-      ${sug ? `<div class="alert ok" style="margin:8px 0 0"><div>Chi bảo dưỡng thật ≈ <b>${fmtInt(sug.perKm)}đ/km</b> (${fmtMoney(sug.cost)} / ${fmtInt(sug.km)} km). Bạn có thể chỉnh trong Cài đặt.</div></div>` : `<div class="hint">Sau vài lần bảo dưỡng (≥ 3.000 km) tool sẽ gợi ý chỉnh lại số này.</div>`}</section>`;
+      ${sug ? `<div class="alert ok" style="margin:8px 0 0"><div>Chi bảo dưỡng thật ≈ <b>${fmtInt(sug.perKm)}đ/km</b> (${fmtMoney(sug.cost)} / ${fmtInt(sug.km)} km). Bạn có thể chỉnh ở Grab → Thông số.</div></div>` : `<div class="hint">Sau vài lần bảo dưỡng (≥ 3.000 km) tool sẽ gợi ý chỉnh lại số này.</div>`}</section>`;
 
     // đổ xăng
     // Đơn giá giữa hai lần đổ đầy liên tiếp (chỉ tính khi cả hai có odo và không có lần đổ thiếu odo ở giữa)
@@ -672,11 +672,7 @@
     if (!oil.has) {
       html += `<div class="alert"><div>🛢️ <b>Chưa có mốc thay nhớt.</b> Khi thay, ghi ở Grab → Xe để app nhắc lần sau.</div></div>`;
     }
-    if ((S.shifts.length + S.expenses.length) > 0) {
-      const last = S.lastBackup ? new Date(S.lastBackup) : null;
-      const days = last ? (Date.now() - last) / 864e5 : Infinity;
-      if (days > 7) html += `<div class="alert bad"><div>💾 <b>${last ? 'Đã ' + Math.floor(days) + ' ngày chưa sao lưu.' : 'Bạn chưa sao lưu lần nào.'}</b> Dữ liệu chỉ nằm trên máy này.</div><button class="btn sm" data-act="export">Sao lưu</button></div>`;
-    }
+    html += backupAlert();
 
     html += priceAlert();
     html += `<div class="period"><div class="seg">${[['day', 'Ngày'], ['week', 'Tuần'], ['month', 'Tháng'], ['all', 'Tất cả']].map(p =>

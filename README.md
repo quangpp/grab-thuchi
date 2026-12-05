@@ -24,7 +24,7 @@ Cài đặt → **Bảo mật → Đặt mật khẩu**. Khi bật, dữ liệu 
 
 ## Sao lưu
 
-Cài đặt → **Xuất file**, lưu vào Files/iCloud. Nên làm mỗi tuần. Đổi điện thoại thì **Nhập file**.
+Cài đặt → **Xuất file**, lưu vào Files/iCloud. App nhắc khi quá 3 ngày chưa sao lưu. Đổi điện thoại thì **Nhập file**.
 
 ## Cấu trúc
 

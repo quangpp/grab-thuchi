@@ -3,7 +3,7 @@
   'use strict';
 
   const DEFAULT_SETTINGS = {
-    baseOdo: 0,         // odo ban đầu (km) — nhập trong Cài đặt hoặc ở lần bắt đầu ca đầu tiên
+    baseOdo: 0,         // odo ban đầu (km) — nhập ở Grab → Thông số hoặc ở lần bắt đầu ca đầu tiên
     fuelPrice: 22000,   // đ/lít
     fuelPriceDate: null, // ngày cập nhật giá xăng gần nhất (YYYY-MM-DD)
     fuelL100: 2.2,      // lít / 100 km (mặc định cho tới khi học được từ các lần đổ xăng)
