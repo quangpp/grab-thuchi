@@ -90,18 +90,32 @@
   // ---------- Giá xăng theo ngày (nhật ký giá) ----------
   // Nhật ký giá = giá/lít ghi ở mỗi lần đổ xăng + các lần cập nhật giá thủ công. Giá của một ngày = lần ghi gần nhất
   // trước hoặc đúng ngày đó (ngày quá sớm thì lấy mốc giá đầu tiên). Đổi giá hôm nay không làm đổi các ca cũ.
+  // Hai lần ghi cùng ngày: lần ghi SAU thắng. Lúc ghi lấy từ priceAt (khi sửa giá), không có thì đọc từ id
+  // (8 ký tự đầu của id là thời điểm tạo, hệ 36). Không rõ thứ tự thì giá ở máy bơm thắng giá nhập tay.
+  const savedAt = x => x.priceAt || (/^[0-9a-z]{9,}$/.test(x.id || '') ? parseInt(x.id.slice(0, 8), 36) : 0);
   function priceEvents(s) {
     const ev = [];
-    s.fills.forEach(f => { if (f.pricePerL > 0) ev.push({ date: f.date, price: f.pricePerL }); });
-    (s.priceLog || []).forEach(p => { if (p.price > 0) ev.push({ date: p.date, price: p.price }); });
-    return ev.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+    (s.priceLog || []).forEach(p => { if (p.price > 0) ev.push({ date: p.date, price: p.price, at: savedAt(p), pump: 0 }); });
+    s.fills.forEach(f => { if (f.pricePerL > 0) ev.push({ date: f.date, price: f.pricePerL, at: savedAt(f), pump: 1 }); });
+    return ev.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.at - b.at || a.pump - b.pump));
+  }
+  function lastEventOn(ev, k) {
+    let best = null;
+    for (const e of ev) { if (e.date > k) break; best = e; }
+    return best;
   }
   function priceOn(s, k) {
     const ev = priceEvents(s);
     if (!ev.length) return Number(s.settings.fuelPrice) || 0;
-    let best = null;
-    ev.forEach(e => { if (e.date <= k) best = e; });
-    return (best || ev[0]).price;
+    return (lastEventOn(ev, k) || ev[0]).price;
+  }
+  // Giá xăng của một ca: theo nhật ký giá ở ngày chạy, nên ghi đổ xăng sau khi lưu ca hoặc sửa ngày ca đều được cập nhật.
+  // Ngày chạy sớm hơn mọi lần ghi giá thì giữ giá đã lưu cùng ca.
+  function shiftPrice(sh, s, ev) {
+    const e = lastEventOn(ev, dateKey(new Date(sh.start)));
+    if (e) return e.price;
+    if (sh.fuelPrice != null) return sh.fuelPrice;
+    return ev.length ? ev[0].price : Number(s.settings.fuelPrice) || 0;
   }
   function latestPriceDate(s) {
     let d = s.settings.fuelPriceDate || null;
@@ -117,8 +131,9 @@
   }
 
   // ---------- Mức tiêu hao (lít/100km): học từ số LÍT, không phụ thuộc giá xăng ----------
+  // prices: nhật ký giá đã sắp xếp, kèm theo để shiftCalc khỏi dựng lại cho từng ca
   function fuelModel(s) {
-    const def = Number(s.settings.fuelL100) || 0;
+    const def = Number(s.settings.fuelL100) || 0, prices = priceEvents(s);
     // Mốc đo: các lần đổ ĐẦY BÌNH có odo. Xăng tiêu thụ giữa mốc đầu và mốc cuối = mọi lần đổ nằm trong khoảng đó
     // (kể cả lần đổ chưa đầy hoặc không nhớ odo, những lần này xếp theo ngày).
     const full = s.fills
@@ -137,10 +152,10 @@
           const inside = f.odo > 0 ? (f.odo > first.odo && f.odo <= last.odo) : (f.date > first.date && f.date <= last.date);
           return inside ? a + litersOf(f, s) : a;
         }, 0);
-        return { l100: liters / dist * 100, source: 'learned', n: full.length - start - 1, dist, liters, def };
+        return { l100: liters / dist * 100, source: 'learned', n: full.length - start - 1, dist, liters, def, prices };
       }
     }
-    return { l100: def, source: 'default', n: 0, def };
+    return { l100: def, source: 'default', n: 0, def, prices };
   }
 
   // Tách km Grab / km ngoài Grab (đi làm, việc riêng) theo các mốc đổ xăng có odo.
@@ -181,7 +196,7 @@
         if (inside) { cost += f.amount; liters += litersOf(f, s); }
       });
       out.intervals.push({
-        fromOdo: A.odo, toOdo: B.odo, from: A.date, to: B.date, km, grab, other: km - grab, cost, liters,
+        toId: B.id, fromOdo: A.odo, toOdo: B.odo, from: A.date, to: B.date, km, grab, other: km - grab, cost, liters,
         costGrab: cost * grab / km, costOther: cost * (km - grab) / km,
         estGrab: sh.reduce((a, x) => a + shiftCalc(x, s, model).fuel, 0), // xăng app ước tính cho các ca trong khoảng này
       });
@@ -215,9 +230,8 @@
     // Xăng của ca = km × lít/100km (mức tiêu hao hiện tốt nhất) × giá xăng của ngày chạy.
     // Ca cũ chưa có giá xăng riêng (sh.fuelPrice) vẫn giữ đơn giá đ/km đã lưu cho tới khi bạn bấm "Tính lại".
     let frPerKm;
-    if (sh.fuelPrice != null) frPerKm = (model || fuelModel(s)).l100 / 100 * sh.fuelPrice;
-    else if (sh.fuelRate != null) frPerKm = sh.fuelRate;
-    else frPerKm = (model || fuelModel(s)).l100 / 100 * priceOn(s, dateKey(new Date(sh.start)));
+    if (sh.fuelPrice == null && sh.fuelRate != null) frPerKm = sh.fuelRate;
+    else { const m = model || fuelModel(s); frPerKm = m.l100 / 100 * shiftPrice(sh, s, m.prices); }
     const wr = sh.wearRate != null ? sh.wearRate : (Number(s.settings.wearPerKm) || 0);
     // Tip/thưởng = số nhập lúc kết thúc ca + các khoản thêm sau (tip qua app, thưởng về sau 24h...)
     const extras = (sh.extras || []).reduce((a, e) => a + (e.amount || 0), 0);

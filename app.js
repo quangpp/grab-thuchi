@@ -505,16 +505,9 @@
       ${sug ? `<div class="alert ok" style="margin:8px 0 0"><div>Chi bảo dưỡng thật ≈ <b>${fmtInt(sug.perKm)}đ/km</b> (${fmtMoney(sug.cost)} / ${fmtInt(sug.km)} km). Bạn có thể chỉnh ở Grab → Thông số.</div></div>` : `<div class="hint">Sau vài lần bảo dưỡng (≥ 3.000 km) tool sẽ gợi ý chỉnh lại số này.</div>`}</section>`;
 
     // đổ xăng
-    // Đơn giá giữa hai lần đổ đầy liên tiếp (chỉ tính khi cả hai có odo và không có lần đổ thiếu odo ở giữa)
-    const odoFills = S.fills.filter(f => f.odo > 0).sort((a, b) => a.odo - b.odo);
+    // Mức hao của từng lần đổ đầy: gồm cả các lần đổ chưa đầy nằm giữa (cùng cách tính với thẻ Sức khỏe xe)
     const stat = {};
-    odoFills.forEach((f, i) => {
-      const prev = odoFills.slice(0, i).reverse().find(p => p.full !== false);
-      if (!prev || f.full === false) return;
-      const gap = S.fills.some(x => !(x.odo > 0) && x.date > prev.date && x.date <= f.date);
-      const km = f.odo - prev.odo;
-      if (km > 0 && !gap) stat[f.id] = { km, l100: L.litersOf(f, S) / km * 100 };
-    });
+    L.fuelSplit(S).intervals.forEach(i => { stat[i.toId] = { km: i.km, l100: i.liters / i.km * 100 }; });
     const shownFills = sortedDesc(S.fills, f => f.date + String(f.odo || 0).padStart(8, '0')).slice(0, 15);
     const fillList = shownFills.length ? `<section class="card tight"><div class="group-h">Lịch sử đổ xăng</div>${shownFills.map(f => {
       const st = stat[f.id];
@@ -1237,7 +1230,7 @@
     const nField = (key, label, v, suf, cls, hint) => `<div class="fld"><label>${label}</label><div class="inwrap noK"><input class="${cls}" data-setting="${key}" inputmode="${cls === 'dec' ? 'decimal' : 'numeric'}" value="${cls === 'dec' ? String(v).replace('.', ',') : fmtInt(v)}"><span class="suf">${suf}</span></div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
     return `<section class="card"><h2>Thông số xe</h2>
         ${nField('baseOdo', 'Odo ban đầu', st.baseOdo, 'km', 'int', 'Mốc khởi đầu, nhập odo hiện tại của xe nếu chưa có. Các lần nhập odo sau sẽ thay thế.')}
-        ${nField('fuelPrice', 'Giá xăng hiện tại', st.fuelPrice, 'đ/lít', 'int', st.fuelPriceDate ? 'Cập nhật lần cuối: ' + st.fuelPriceDate.slice(8) + '/' + st.fuelPriceDate.slice(5, 7) + '. Giá chỉ ảnh hưởng các ca từ ngày cập nhật trở đi.' : 'Chưa xác nhận lần nào. Giá chỉ ảnh hưởng các ca từ ngày cập nhật trở đi.')}
+        ${nField('fuelPrice', 'Giá xăng hiện tại', L.priceOn(S, L.todayKey()), 'đ/lít', 'int', st.fuelPriceDate ? 'Cập nhật lần cuối: ' + st.fuelPriceDate.slice(8) + '/' + st.fuelPriceDate.slice(5, 7) + '. Giá chỉ ảnh hưởng các ca từ ngày cập nhật trở đi.' : 'Chưa xác nhận lần nào. Giá chỉ ảnh hưởng các ca từ ngày cập nhật trở đi.')}
         ${nField('fuelL100', 'Mức tiêu hao ước tính', st.fuelL100, 'lít/100km', 'dec', 'Chỉ dùng tới khi tool học được số thật từ các lần đổ xăng.')}
         ${nField('wearPerKm', 'Hao mòn xe', st.wearPerKm, 'đ/km', 'int', 'Nhớt + lốp + phanh + sên nhông... Mặc định 240đ/km, chỉnh theo thực tế (giá nhớt, lốp... ở tiệm của bạn).')}
         ${nField('oilInterval', 'Chu kỳ thay nhớt', st.oilInterval, 'km', 'int')}
@@ -1814,8 +1807,11 @@
       liters: pricePerL ? Math.round(amount / pricePerL * 100) / 100 : null, // số lít = tiền ÷ giá/lít
       full: $('#f-full').checked, date,
     };
-    if (el.dataset.id) Object.assign(S.fills.find(x => x.id === el.dataset.id), data);
-    else S.fills.push(Object.assign({ id: uid() }, data));
+    if (el.dataset.id) {
+      const old = S.fills.find(x => x.id === el.dataset.id);
+      if (pricePerL !== old.pricePerL || date !== old.date) data.priceAt = Date.now(); // vừa sửa giá: tính là lần ghi mới nhất
+      Object.assign(old, data);
+    } else S.fills.push(Object.assign({ id: uid() }, data));
     // Giá/lít vừa ghi cũng là giá xăng hiện tại nếu mới hơn lần xác nhận trước
     if (pricePerL && (!S.settings.fuelPriceDate || date >= S.settings.fuelPriceDate)) {
       S.settings.fuelPrice = pricePerL; S.settings.fuelPriceDate = date;
