@@ -74,6 +74,24 @@
 
   // ---------------------------------------------------------------- bộ biểu tượng (nét vẽ, theo màu chữ)
   const ICON = {
+    'food': '<path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 3v18M17 3c-2 1.5-2.5 4-2.5 6.5S15.5 13 17 13zM17 13v8"/>',
+    'cup': '<path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/>',
+    'home': '<path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM9.5 20.5V14h5v6.5"/>',
+    'bolt': '<path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/>',
+    'wifi': '<path d="M3.5 9.5a12.5 12.5 0 0 1 17 0M6.5 13a8 8 0 0 1 11 0M9.5 16.3a3.7 3.7 0 0 1 5 0M12 19.5h.01"/>',
+    'moto': '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h4l3-7h3l2 7M9 10h4"/>',
+    'users': '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6.5M17.5 14.5A6 6 0 0 1 21 20"/>',
+    'heart': '<path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/>',
+    'book': '<path d="M4 5.5c3-1 6-.5 8 1.5 2-2 5-2.5 8-1.5V19c-3-1-6-.5-8 1.5-2-2-5-2.5-8-1.5zM12 7v13.5"/>',
+    'play': '<circle cx="12" cy="12" r="8.5"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
+    'bag': '<path d="M5.5 8h13l1 12.5h-15zM8.5 10V7a3.5 3.5 0 0 1 7 0v3"/>',
+    'shield': '<path d="M12 3l7.5 3v5.5c0 4.5-3 7.5-7.5 9.5-4.5-2-7.5-5-7.5-9.5V6z"/>',
+    'laptop': '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
+    'back': '<path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H8"/>',
+    'tag': '<path d="M4 4h8l8.5 8.5-8 8L4 12zM8.5 8.5h.01"/>',
+    'slide': '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    'wallet': '<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7V6a2 2 0 0 1 2-2h12M16.5 13.5h.01"/>',
+    'percent': '<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>',
     fuel: '<path d="M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M3 20h12M7 8h4M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"/>',
     receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
     gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-4-2.5-4S12 7 12 7zM12 7c5 0 5-4 2.5-4S12 7 12 7z"/>',
@@ -98,6 +116,13 @@
     spark: '<path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/>',
   };
   const ic = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] || ICON.info}</svg>`;
+
+  // Biểu tượng của một danh mục: theo tên có sẵn, tên tự gõ thì đoán theo từ khoá
+  const CAT_ICON = [[/thu nhập ca/, 'moto'], [/xăng/, 'fuel'], [/bảo dưỡng|vá xe|sửa/, 'tool'], [/rửa xe/, 'drop'], [/(^|\s)(ăn|cơm)/, 'food'], [/cà phê|cafe/, 'cup'], [/điện nước/, 'bolt'],
+    [/internet|điện thoại|mạng/, 'wifi'], [/nhà/, 'home'], [/gửi xe|đi lại|taxi/, 'moto'], [/gia đình|(^|\s)(vợ|chồng|con|bố|mẹ)(\s|$)/, 'users'], [/y tế|thuốc|khám/, 'heart'], [/giáo dục|học/, 'book'],
+    [/giải trí|phim|du lịch/, 'play'], [/mua sắm|quần áo/, 'bag'], [/bảo hiểm/, 'shield'], [/lương/, 'cash'], [/thưởng|quà/, 'gift'], [/freelance/, 'laptop'], [/hoàn tiền/, 'back'], [/lãi/, 'percent']];
+  const catIcon = c => { const t = String(c || '').toLowerCase(), m = CAT_ICON.find(x => x[0].test(t)); return m ? m[1] : 'tag'; };
+  const ricon = (name, cls) => `<span class="ricon ${cls || ''}">${ic(name)}</span>`;
 
   // ---------------------------------------------------------------- ô nhập
   const moneyField = (id, label, v, opt) => {
@@ -590,9 +615,9 @@
       ${payChips('fpay', sel, opts)}
       ${moneyField('f-ppl', 'Giá xăng trên máy bơm (đ/lít)', f ? (f.pricePerL || (f.liters > 0 ? Math.round(f.amount / f.liters) : '')) : L.priceOn(S, L.todayKey()), { noZeros: true })}
       <div class="hint" id="fill-liters" style="margin:-6px 0 12px"></div>
-      ${intField('f-odo', 'Odo lúc đổ', f && f.odo > 0 ? f.odo : '', { suf: 'km', ph: fmtInt(L.lastKnownOdo(S)), hint: 'Nên nhập mỗi lần để app học mức tiêu hao. Không nhớ thì để trống: khoản này vẫn tính vào tiền xăng đã đổ.' })}
+      ${intField('f-odo', 'Odo lúc đổ', f && f.odo > 0 ? f.odo : '', { suf: 'km', ph: fmtInt(L.lastKnownOdo(S)), hint: 'Để app học mức hao xăng. Không nhớ thì bỏ trống.' })}
       <label class="check"><input type="checkbox" id="f-full" ${!f || f.full !== false ? 'checked' : ''}> Đã đổ đầy bình</label>
-      <div class="hint" style="margin:-6px 0 10px">Đổ đầy bình mỗi lần thì app tính được mức tiêu hao lít/100km chính xác.</div>
+      <div class="hint" style="margin:-6px 0 10px">Chưa đầy bình thì bỏ tick để mức hao xăng không bị sai.</div>
       ${dateField('f-date', 'Ngày', f ? f.date : L.todayKey())}
       <div class="err" id="err"></div>
       <button class="btn primary lg" data-act="save-fill" data-id="${f ? f.id : ''}">${f ? 'Lưu thay đổi' : 'Lưu'}</button>
@@ -762,8 +787,6 @@
   const debtLabel = d => (d.kind === 'card' ? 'Thẻ ' : '') + d.name;
   const acctName = id => (id === GRAB ? 'Tiền Grab' : id === 'none' ? 'Không trừ tài khoản nào' : debtOf(id) ? debtLabel(debtOf(id)) : ((S.accounts.find(a => a.id === id) || {}).name || '(đã xoá)'));
   const dmOf = k => k.slice(8) + '/' + k.slice(5, 7);
-  const tileNum = n => (Math.abs(n) >= 1e7 ? fmtShort(n) + 'đ' : fmtMoney(n));
-  const tileHtml = (cls, text) => `<div class="v ${cls}" style="font-size:${text.length > 9 ? 14 : 17}px">${text}</div>`;
 
   function monthNavHtml(off, prevAct, nextAct) {
     const r = L.monthRange(off);
@@ -791,26 +814,28 @@
   function catBars(obj, cls) {
     const keys = Object.keys(obj).sort((a, b) => obj[b] - obj[a]);
     const total = keys.reduce((a, k) => a + obj[k], 0) || 1;
-    return keys.map(k => `<div class="catrow"><div class="cr-top"><span>${esc(k)}</span><b>${fmtMoney(obj[k])}</b></div><div class="bar"><i class="${cls}" style="width:${(obj[k] / total * 100).toFixed(1)}%"></i></div></div>`).join('');
+    return keys.map(k => `<div class="catrow">${ricon(catIcon(k), cls)}<div class="cr"><div class="cr-top"><span>${esc(k)}</span><b>${fmtMoney(obj[k])}</b></div>
+      <div class="cr-bar"><div class="bar"><i class="${cls}" style="width:${(obj[k] / total * 100).toFixed(1)}%"></i></div><small>${Math.round(obj[k] / total * 100)}%</small></div></div></div>`).join('');
   }
 
   // Một dòng giao dịch (của sổ hoặc dòng tiền từ mục Grab); bấm vào để sửa
   function entryRow(e) {
     const act = { tx: 'edit-tx', shift: 'edit-shift', fill: 'edit-fill', maint: 'edit-maint', exp: 'edit-expense' }[e.src];
-    let title, sub, amt, cls = '';
+    let title, sub, amt, cls = '', icon = 'swap';
     if (e.type === 'transfer') { title = 'Chuyển tiền'; sub = acctName(e.acct) + ' → ' + acctName(e.to); amt = fmtMoney(e.amount); }
     else if (e.type === 'debtpay') {
-      const d = debtOf(e.debt);
+      const d = debtOf(e.debt); icon = 'card';
       title = 'Trả nợ · ' + (d ? debtLabel(d) : '(đã xoá)');
       sub = acctName(e.acct) + ' · trả gốc ' + fmtMoney(e.amount - (e.interest || 0)) + (e.interest ? ' + lãi/phí ' + fmtMoney(e.interest) + ' (tính là chi)' : '');
       amt = fmtMoney(e.amount); // trung tính: không phải toàn bộ là chi (chỉ lãi/phí là chi)
     } else {
       title = e.adj ? 'Điều chỉnh số dư' : (e.cat || 'Khác');
       sub = [acctName(e.acct), e.note].filter(Boolean).join(' · ');
-      amt = (e.type === 'income' ? '+' : '−') + fmtMoney(e.amount); cls = e.type === 'income' ? 'pos' : 'neg';
+      amt = (e.type === 'income' ? '+' : '−') + fmtMoney(e.amount); cls = e.type === 'income' ? 'pos' : '';
+      icon = e.adj ? 'slide' : catIcon(e.cat);
     }
     if ((e.src === 'tx' || ((e.src === 'fill' || e.src === 'maint') && e.acct !== GRAB && e.acct !== 'none')) && S.ledger.start && !L.ledgerCounts(S, e.date)) sub += (sub ? ' · ' : '') + 'chỉ tham khảo, không tính vào số dư';
-    return `<button class="row" data-act="${act}" data-id="${e.id}"><div class="l"><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></div><div class="amt ${cls}">${amt}</div></button>`;
+    return `<button class="row" data-act="${act}" data-id="${e.id}">${ricon(icon, cls === 'pos' ? 'in' : '')}<div class="l"><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></div><div class="amt ${cls}">${amt}</div></button>`;
   }
 
   // ---- Trang chủ: hôm nay được bao nhiêu, đang có bao nhiêu tiền, có gì cần để ý
@@ -891,6 +916,10 @@
       <button class="btn primary lg" data-act="start-shift">Bắt đầu ca</button>`);
   }
 
+  // Số lớn: tự thu nhỏ theo độ dài để không tràn thẻ trên màn hẹp
+  const bigFit = (text, max) => `font-size:min(${max}px, calc((100vw - 72px) / ${(text.length * 0.57).toFixed(2)}))`;
+  // Thu trừ chi của một ngày, cùng quy tắc với báo cáo tháng (chuyển tiền và trả gốc nợ không tính là chi)
+  const dayNet = list => list.reduce((a, e) => a + (e.adj || e.type === 'transfer' ? 0 : e.type === 'debtpay' ? -(e.interest || 0) : e.type === 'income' ? e.amount : -e.amount), 0);
   function viewLedger() {
     const r = L.monthRange(monthOff);
     const rep = L.periodReport(S, r.from, r.to);
@@ -898,10 +927,10 @@
     if (ledFilter !== 'all') items = items.filter(e => e.type === ledFilter);
     let html = L.ledgerReady(S) ? '' : `<div class="alert"><div>Hãy thiết lập sổ tài chính ở tab <b>Tiền & nợ</b> trước khi thêm giao dịch.</div><button class="btn sm" data-act="tab" data-tab="accounts">Thiết lập</button></div>`;
     html += monthNavHtml(monthOff, 'led-prev', 'led-next');
-    html += `<div class="tiles">
-      <div class="tile in"><div class="k">Thu</div>${tileHtml('', tileNum(rep.income))}</div>
-      <div class="tile out"><div class="k">Chi</div>${tileHtml('', tileNum(rep.expense))}</div>
-      <div class="tile"><div class="k">Chênh lệch</div>${tileHtml(sgn(rep.net), (rep.net > 0 ? '+' : '') + tileNum(rep.net))}</div></div>`;
+    const top = Math.max(rep.income, rep.expense, 1);
+    const flowLine = (name, v, cls) => `<div class="fl"><span>${name}</span><div class="bar"><i class="${cls}" style="width:${(v / top * 100).toFixed(1)}%"></i></div><b>${fmtMoney(v)}</b></div>`;
+    html += `<section class="card"><div class="eyebrow">Chênh lệch thu chi</div><div class="big ${rep.net < 0 ? 'neg' : ''}" style="${bigFit(fmtSigned(rep.net), 38)}">${fmtSigned(rep.net)}</div>
+      ${flowLine('Thu', rep.income, 'in')}${flowLine('Chi', rep.expense, '')}</section>`;
     const cats = (rep.expense > 0 ? `<div class="group-h" style="padding:4px 0 8px">Chi theo danh mục</div>${catBars(rep.expenseCats, '')}` : '')
       + (rep.income > 0 ? `<div class="group-h" style="padding:4px 0 8px">Thu theo nguồn</div>${catBars(rep.incomeCats, 'in')}` : '');
     const notes = reportNotes(rep, r);
@@ -912,7 +941,7 @@
     const groups = {};
     items.forEach(e => (groups[e.date] = groups[e.date] || []).push(e));
     return html + `<section class="card tight">${Object.keys(groups).sort().reverse().map(k =>
-      `<div class="group-h">${keyLabel(k)}</div>` + groups[k].map(entryRow).join('')).join('')}</section>`;
+      `<div class="group-h day"><span>${k === L.todayKey() ? 'Hôm nay · ' : ''}${keyLabel(k)}</span>${ledFilter === 'all' ? `<span>${fmtSigned(dayNet(groups[k]))}</span>` : ''}</div>` + groups[k].map(entryRow).join('')).join('')}</section>`;
   }
 
   const moneySeg = () => `<div class="seg" style="margin-bottom:14px"><button class="${tab === 'accounts' ? 'on' : ''}" data-act="tab" data-tab="accounts">Tài khoản & nợ</button><button class="${tab === 'plan' ? 'on' : ''}" data-act="tab" data-tab="plan">Đến hạn & định kỳ</button></div>`;
@@ -928,8 +957,8 @@
         <button class="btn primary lg" data-act="ledger-start">Bắt đầu</button></section>`;
     }
     const b = L.accountBalances(S);
-    const list = S.accounts.map(a => `<button class="row" data-act="edit-account" data-id="${a.id}"><div class="l"><b>${esc(a.name)}</b><span class="muted">${L.ACCT_KINDS[a.kind] || 'Khác'}</span></div><div class="amt ${b.byId[a.id] < 0 ? 'neg' : ''}">${fmtMoney(b.byId[a.id])}</div></button>`).join('');
-    const grabRow = `<button class="row" data-act="goto-pot"><div class="l"><b>Tiền Grab</b><span class="muted">${b.grab == null ? 'Chưa có dữ liệu Grab nào' : b.grabImplicit ? 'Chưa nhập vốn Grab: đang tính từ 0 kể từ bản ghi Grab đầu tiên. Bấm để nhập vốn.' : L.grabExcluded(S).n > ((S.capital || {}).ack || 0) ? `${ic('warn')} ${L.grabExcluded(S).n} ca nằm trong phần đã tính vào vốn Grab nên chưa được cộng. Bấm để xem.` : 'Lấy từ mục Grab, bấm để xem chi tiết'}</span></div><div class="amt">${b.grab == null ? '—' : fmtMoney(b.grab)}</div></button>`;
+    const list = S.accounts.map(a => `<button class="row" data-act="edit-account" data-id="${a.id}">${ricon(({ cash: 'cash', bank: 'bank', wallet: 'wallet' })[a.kind] || 'wallet')}<div class="l"><b>${esc(a.name)}</b><span class="muted">${L.ACCT_KINDS[a.kind] || 'Khác'}</span></div><div class="amt ${b.byId[a.id] < 0 ? 'neg' : ''}">${fmtMoney(b.byId[a.id])}</div></button>`).join('');
+    const grabRow = `<button class="row" data-act="goto-pot">${ricon('moto')}<div class="l"><b>Tiền Grab</b><span class="muted">${b.grab == null ? 'Chưa có dữ liệu Grab nào' : b.grabImplicit ? 'Chưa nhập vốn Grab: đang tính từ 0 kể từ bản ghi Grab đầu tiên. Bấm để nhập vốn.' : L.grabExcluded(S).n > ((S.capital || {}).ack || 0) ? `${ic('warn')} ${L.grabExcluded(S).n} ca nằm trong phần đã tính vào vốn Grab nên chưa được cộng. Bấm để xem.` : 'Từ mục Grab'}</span></div><div class="amt">${b.grab == null ? '—' : fmtMoney(b.grab)}</div></button>`;
     const hasDebt = S.debts.length > 0;
     const debtRows = S.debts.map(d => {
       const bal = b.debts[d.id];
@@ -938,20 +967,24 @@
         const rows = L.loanSchedule(S, d);
         sub = rows.length ? `Kỳ tới ${dmOf(rows[0].cut)} · còn ${rows.length} kỳ · lãi ${String(d.rate).replace('.', ',')}%/năm` : 'Đã trả hết';
       } else {
-        sub = `Hạn mức ${fmtMoney(d.limit || 0)}${d.dueDay ? ' · đến hạn ngày ' + d.dueDay : ''}`;
+        sub = d.dueDay ? 'Đến hạn ngày ' + d.dueDay : 'Thẻ tín dụng';
       }
-      return `<button class="row" data-act="debt-detail" data-id="${d.id}"><div class="l"><b>${esc(debtLabel(d))}</b><span class="muted">${sub}</span></div>${d.kind === 'card'
-        ? `<div class="amt"><span class="neg">nợ ${fmtMoney(bal)}</span><small>còn ${fmtMoney(Math.max(0, (d.limit || 0) - bal))}</small></div>`
-        : `<div class="amt neg">${fmtMoney(bal)}</div>`}</button>`;
+      // Thẻ: thanh hạn mức đã dùng (vàng từ 70%, đỏ từ 90%)
+      const used = d.kind === 'card' && d.limit > 0 ? Math.max(0, bal) / d.limit : null;
+      const meter = used == null ? '' : `<div class="meter"><div class="bar"><i class="${used >= 0.9 ? 'hot' : used >= 0.7 ? 'mid' : 'use'}" style="width:${Math.min(100, used * 100).toFixed(1)}%"></i></div>
+        <div class="meter-t"><span>Đã dùng ${Math.round(used * 100)}% của ${fmtShort(d.limit)}</span><span>Còn ${fmtMoney(Math.max(0, d.limit - bal))}</span></div></div>`;
+      return `<button class="row wrap" data-act="debt-detail" data-id="${d.id}">${ricon(d.kind === 'card' ? 'card' : 'bank')}<div class="l"><b>${esc(debtLabel(d))}</b><span class="muted">${sub}</span></div><div class="amt">${fmtMoney(bal)}</div>${meter}</button>`;
     }).join('');
-    return `<section class="card"><div class="eyebrow">${hasDebt ? 'Tài sản ròng (tài sản − nợ)' : 'Tổng tài sản'}</div><div class="big ${(hasDebt ? b.net : b.total) < 0 ? 'neg' : ''}">${fmtMoney(hasDebt ? b.net : b.total)}</div>
-        ${hasDebt ? `<div class="kv"><span>Tổng tài sản</span><b>${fmtMoney(b.total)}</b></div><div class="kv"><span>Nợ phải trả</span><b class="neg">−${fmtMoney(b.debtTotal)}</b></div>` : ''}
-        <div class="muted small">Sổ bắt đầu từ ${whenLabel(S.ledger.when)} ${dmOf(S.ledger.start)}, chạy tiếp lâu dài.</div>
-        <button class="btn primary lg" data-act="add-account">＋ Thêm tài khoản</button></section>
-      <section class="card tight"><div class="group-h">Tài khoản</div>${list || '<div class="empty">Chưa có tài khoản nào. Thêm ví tiền mặt, tài khoản ngân hàng...</div>'}${grabRow}</section>
-      <section class="card tight"><div class="group-h">Nợ (khoản vay, thẻ tín dụng)</div>${debtRows || '<div class="empty">Chưa có khoản nợ nào.</div>'}
+    const share = b.total > 0 ? Math.min(100, b.total / (b.total + b.debtTotal) * 100) : 0;
+    return `<section class="hero"><div class="h-sub">${hasDebt ? 'Tài sản ròng (đang có trừ nợ)' : 'Tổng tài sản'}</div><div class="big" style="${bigFit(fmtMoney(hasDebt ? b.net : b.total), 44)}">${fmtMoney(hasDebt ? b.net : b.total)}</div>
+        ${hasDebt ? `<div class="split" aria-hidden="true"><i style="width:${share.toFixed(1)}%"></i></div>
+          <div class="split-t"><div><span class="h-sub">Đang có</span><b>${fmtMoney(b.total)}</b></div><div><span class="h-sub">Đang nợ</span><b>${fmtMoney(b.debtTotal)}</b></div></div>` : ''}</section>
+      <section class="card tight"><div class="group-h">Tài khoản</div>${list || '<div class="empty">Chưa có tài khoản nào. Thêm ví tiền mặt, tài khoản ngân hàng...</div>'}${grabRow}
+        <div style="padding:6px 12px 10px"><button class="btn" data-act="add-account">＋ Thêm tài khoản</button></div></section>
+      <section class="card tight"><div class="group-h">Khoản nợ</div>${debtRows || '<div class="empty">Chưa có khoản nợ nào.</div>'}
         <div style="padding:6px 12px 10px"><button class="btn" data-act="add-debt">＋ Thêm khoản nợ</button></div></section>
-      <button class="link" data-act="edit-start">Sửa ngày bắt đầu sổ</button>`;
+      <p class="hint center">Sổ bắt đầu từ ${whenLabel(S.ledger.when)} ${dmOf(S.ledger.start)}, chạy tiếp lâu dài.</p>
+      <button class="link" data-act="edit-start" style="padding-top:2px">Sửa ngày bắt đầu sổ</button>`;
   }
 
   const GSUBS = [['shift', 'Ca chạy'], ['report', 'Báo cáo'], ['pot', 'Tiền Grab'], ['car', 'Xe'], ['settings', 'Thông số']];
@@ -999,14 +1032,14 @@
   function acctChips(role, selected, withCards) { return payChips(role, selected, acctOptions(withCards)); }
   function txCatChips(type, selected) {
     const used = S.tx.filter(t => t.type === type && !t.adj).map(t => t.cat).filter(Boolean);
-    return Array.from(new Set(L.TX_CATS[type].concat(used))).map(c => `<button type="button" class="chip ${c === selected ? 'on' : ''}" data-act="pick-txcat" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+    return Array.from(new Set(L.TX_CATS[type].concat(used))).map(c => `<button type="button" class="chip ${c === selected ? 'on' : ''}" data-act="pick-txcat" data-c="${esc(c)}">${ic(catIcon(c))} ${esc(c)}</button>`).join('');
   }
   function txFields(type, t, v) {
     v = v || {};
     const amt = v.amt != null ? v.amt : (t ? t.amount : '');
     const date = v.date || (t ? t.date : L.todayKey());
     const note = v.note != null ? v.note : (t ? t.note : '');
-    let body = moneyField('f-amt', type === 'debtpay' ? 'Tổng số tiền trả' : 'Số tiền', amt, { focus: !t });
+    let more = '', body = moneyField('f-amt', type === 'debtpay' ? 'Tổng số tiền trả' : 'Số tiền', amt, { focus: !t });
     if (type === 'transfer') {
       const from = v.from || (t ? t.acct : defaultAcct());
       const to = v.to || (t ? t.to : ((acctOptions().find(o => o.id !== from) || {}).id || ''));
@@ -1024,13 +1057,16 @@
     } else {
       const acct = validAcct(v.acct || (t ? t.acct : ''), type === 'expense');
       const sel = v.cat || (t ? t.cat : L.TX_CATS[type][0]);
-      body += `<label class="l">${type === 'income' ? 'Vào tài khoản' : 'Trả từ tài khoản'}</label>${acctChips('acct', acct, type === 'expense')}
-        <label class="l">Danh mục</label><div class="chips" id="txchips">${txCatChips(type, sel)}</div>
+      body += `<label class="l">Danh mục</label><div class="chips" id="txchips">${txCatChips(type, sel)}</div>
         <input type="hidden" id="f-cat" value="${esc(sel)}">
-        ${textField('f-cat2', 'Hoặc gõ danh mục khác', '', 'vd: Học phí, Sửa nhà...')}`;
+        <label class="l">${type === 'income' ? 'Vào tài khoản' : 'Trả từ tài khoản'}</label>${acctChips('acct', acct, type === 'expense')}`;
+      more = textField('f-cat2', 'Danh mục khác (tự gõ)', '', 'vd: Học phí, Sửa nhà...');
     }
-    return body + textField('f-note', 'Ghi chú (tuỳ chọn)', note, '') + dateField('f-date', 'Ngày', date)
-      + `<div class="hint" style="margin:-6px 0 10px">Ngày ${S.ledger.when === 'start' ? 'trước' : 'từ'} ${dmOf(S.ledger.start)}${S.ledger.when === 'start' ? '' : ' trở về trước'} (ngày bắt đầu sổ) chỉ để tham khảo, không cộng vào số dư.</div>`;
+    // Ô ít dùng được gập lại; tự mở khi sửa giao dịch, đã có ghi chú hoặc ngày không phải hôm nay
+    const today = L.todayKey(), open = !!t || !!note || date !== today;
+    return body + `<details class="more" ${open ? 'open' : ''}><summary>${more ? 'Danh mục khác, ghi chú, ngày' : 'Ghi chú, ngày'}<span class="muted" id="more-date">${date === today ? 'Hôm nay' : keyLabel(date)}</span></summary>
+      ${more}${textField('f-note', 'Ghi chú (tuỳ chọn)', note, '')}${dateField('f-date', 'Ngày', date)}
+      <div class="hint" style="margin:-6px 0 10px">Ngày ${S.ledger.when === 'start' ? 'trước' : 'từ'} ${dmOf(S.ledger.start)}${S.ledger.when === 'start' ? '' : ' trở về trước'} (ngày bắt đầu sổ) chỉ để tham khảo, không cộng vào số dư.</div></details>`;
   }
   // t: giao dịch đang sửa; pre: giá trị điền sẵn; ctx: ngữ cảnh từ "Sắp đến hạn" (khoản định kỳ cần đánh dấu đã xử lý)
   function txSheet(t, pre, ctx) {
@@ -1055,7 +1091,7 @@
   function upcomingRow(u, today) {
     const inc = u.kind === 'recurring' && u.type === 'income';
     const extra = u.kind === 'loan' && u.row ? ` · gốc ${fmtMoney(u.row.principal)} + lãi ${fmtMoney(u.row.interest)}` : '';
-    return `<div class="row div"><div class="l"><b>${esc(u.title)}</b><span class="muted ${u.overdue ? 'neg' : ''}">${keyLabel(u.date)} · ${relDays(u.date, today)}${extra}</span></div>
+    return `<div class="row div">${ricon(u.kind !== 'recurring' ? 'card' : inc ? 'cash' : 'calendar', inc ? 'in' : '')}<div class="l"><b>${esc(u.title)}</b><span class="muted ${u.overdue ? 'neg' : ''}">${keyLabel(u.date)} · ${relDays(u.date, today)}${extra}</span></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none"><b class="${u.overdue ? 'neg' : inc ? 'pos' : ''}">${u.amount ? (inc ? '+' : '') + fmtMoney(u.amount) : ''}</b>
       <button class="btn xs" data-act="do-upcoming" ${dataOf(u)}>${actionLabel(u)}</button></div></div>`;
   }
@@ -1063,9 +1099,9 @@
   function viewPlan() {
     const today = L.todayKey(), rd = Number(S.settings.remindDays) || 3;
     const items = L.upcoming(S, today, 30);
-    const recRows = S.recurring.map(r => `<button class="row" data-act="edit-rec" data-id="${r.id}"><div class="l"><b>${esc(r.name)}</b><span class="muted">${r.type === 'income' ? 'Thu' : 'Chi'} · ngày ${(r.days || []).join(', ')} hằng tháng${r.active === false ? ' · tạm dừng' : ''}</span></div><div class="amt ${r.type === 'income' ? 'pos' : ''}">${r.amount ? (r.type === 'income' ? '+' : '') + fmtMoney(r.amount) : ''}</div></button>`).join('');
+    const recRows = S.recurring.map(r => `<button class="row" data-act="edit-rec" data-id="${r.id}">${ricon(catIcon(r.cat || r.name), r.type === 'income' ? 'in' : '')}<div class="l"><b>${esc(r.name)}</b><span class="muted">${r.type === 'income' ? 'Thu' : 'Chi'} · ngày ${(r.days || []).join(', ')} hằng tháng${r.active === false ? ' · tạm dừng' : ''}</span></div><div class="amt ${r.type === 'income' ? 'pos' : ''}">${r.amount ? (r.type === 'income' ? '+' : '') + fmtMoney(r.amount) : ''}</div></button>`).join('');
     return `<section class="card tight"><div class="group-h">Sắp đến hạn · 30 ngày tới</div>${items.length ? items.map(u => upcomingRow(u, today)).join('') : '<div class="empty">Chưa có khoản nào. Hãy thêm khoản định kỳ (lương, tiền nhà...) hoặc khoản nợ.</div>'}</section>
-      <section class="card tight"><div class="group-h">Khoản định kỳ (lương, chuyển cho vợ, tiền nhà...)</div>${recRows || '<div class="empty">Chưa có khoản định kỳ nào.</div>'}
+      <section class="card tight"><div class="group-h">Khoản định kỳ hằng tháng</div>${recRows || '<div class="empty">Chưa có khoản định kỳ nào.<br>Ví dụ: lương, tiền nhà, chuyển cho gia đình.</div>'}
         <div style="padding:6px 12px 10px"><button class="btn" data-act="add-rec">＋ Thêm khoản định kỳ</button></div></section>
       <section class="card"><div class="eyebrow">Nhắc hẹn</div>
         <p class="muted small" style="margin:6px 0 10px">App nhắc trước <b>${rd} ngày</b> ở Trang chủ mỗi khi bạn mở app (đổi ở Cài đặt). Muốn iPhone tự báo thức kể cả khi chưa mở app, hãy thêm các khoản vào Lịch.</p>
@@ -1648,6 +1684,7 @@
   // ---- Sổ tài chính: giao dịch
   A['add-tx'] = () => txSheet(null);
   A['edit-tx'] = el => { const t = S.tx.find(x => x.id === el.dataset.id); if (t) txSheet(t); };
+  let typedAmt = null; // số đã gõ trước khi sang Trả nợ và số app điền sẵn
   A['tx-type'] = el => {
     const num = id => { const x = getInt(id); return isNaN(x) ? '' : x; };
     const v = { amt: num('f-amt'), note: val('f-note'), date: val('f-date') };
@@ -1655,11 +1692,13 @@
     v.from = val('f-from') || val('f-acct') || undefined;
     v.to = val('f-to') || undefined;
     v.debt = val('f-debt') || undefined;
+    if (el.dataset.t === 'debtpay' && !S.debts.length) { toast('Hãy thêm khoản nợ ở Tiền & nợ trước'); return; }
+    if (txType === 'debtpay' && el.dataset.t !== 'debtpay' && typedAmt && v.amt === typedAmt.filled) v.amt = typedAmt.typed;
+    const wasDebt = txType === 'debtpay', typed = v.amt;
     txType = el.dataset.t;
-    if (txType === 'debtpay' && !S.debts.length) { toast('Hãy thêm khoản nợ ở Tiền & nợ trước'); return; }
     $('#txseg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === txType));
     $('#txf').innerHTML = txFields(txType, null, v);
-    if (txType === 'debtpay') refreshDebtPay();
+    if (txType === 'debtpay') { refreshDebtPay(); if (!wasDebt) typedAmt = { typed, filled: num('f-amt') }; }
   };
   // Khoản vay: điền sẵn số tiền trả và phần lãi theo số ngày thực tế tới ngày chọn
   const setMoneyField = (id, v) => { const e = $('#' + id); if (e) e.value = v ? L.fmtInt(v) : ''; };
@@ -2114,6 +2153,7 @@
     rd.readAsText(f);
   });
 
+  document.addEventListener('change', e => { const m = $('#more-date'); if (m && e.target.id === 'f-date' && e.target.value) m.textContent = e.target.value === L.todayKey() ? 'Hôm nay' : keyLabel(e.target.value); });
   document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('fold')) catOpen = e.target.open; }, true);
   setInterval(() => { const t = $('#timer'); if (t && S.active) t.textContent = elapsed(S.active.start); }, 20000);
   // Tự khoá khi rời app đủ lâu (đặt ở Cài đặt → Bảo mật)
