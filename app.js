@@ -6,7 +6,7 @@
   const KEY = 'grab-tracker-v1';          // dữ liệu thô (khi chưa đặt mật khẩu)
   const KEY_ENC = 'grab-tracker-enc-v1';  // dữ liệu đã mã hoá (khi đã đặt mật khẩu)
   const DAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-  const TITLES = { overview: 'Tổng quan', ledger: 'Giao dịch', accounts: 'Tài khoản & nợ', plan: 'Kế hoạch', grab: 'Grab', settings: 'Cài đặt' };
+  const TITLES = { overview: 'Hôm nay', ledger: 'Sổ giao dịch', accounts: 'Tiền & nợ', plan: 'Tiền & nợ', grab: 'Grab', settings: 'Cài đặt' };
   const GRAB = L.GRAB_ACCT; // tài khoản ảo "Tiền Grab"
 
   // Trạng thái khoá: khi đã đặt mật khẩu, khoá giải mã chỉ nằm trong bộ nhớ lúc đang mở khoá
@@ -17,7 +17,8 @@
   let S = load();
   let tab = 'overview';
   let gsub = 'shift';                 // tab con trong mục Grab: shift | report | pot | car
-  let monthOff = 0;                   // tháng đang xem, dùng chung cho Tổng quan và Giao dịch (0 = tháng này)
+  let monthOff = 0;                   // tháng đang xem, ở Sổ giao dịch (0 = tháng này)
+  let catOpen = false;                // phần "theo danh mục" ở Sổ đang mở
   let ledFilter = 'all', txType = 'expense';
   let txCtx = null;                   // ngữ cảnh khi ghi giao dịch từ "Sắp đến hạn" (để đánh dấu đã xử lý)
   let period = { kind: 'week', off: 0 };
@@ -133,12 +134,7 @@
     const cur = L.lastKnownOdo(S);
     let top;
     if (S.active) {
-      const a = S.active;
-      top = `<section class="card run"><div class="eyebrow">Đang chạy</div>
-        <div class="big" id="timer">${elapsed(a.start)}</div>
-        <div class="muted">Bắt đầu ${fmtTime(a.start)} · odo đầu ${fmtInt(a.odoStart)} km</div>
-        <button class="btn primary lg" data-act="end-shift">Kết thúc ca</button>
-        <button class="link danger" data-act="cancel-shift">Huỷ ca này</button></section>`;
+      top = runCard();
     } else {
       top = `<section class="card"><h2>Bắt đầu ca</h2>
         ${intField('startOdo', 'Odo hiện tại', '', { ph: cur ? fmtInt(cur) : 'vd 12.345', suf: 'km', hint: cur ? `Nhìn đồng hồ xe rồi nhập. Odo gần nhất đã ghi: ${fmtInt(cur)} km.` : 'Nhìn đồng hồ xe rồi nhập. Lần đầu dùng: số này sẽ làm mốc khởi đầu.' })}
@@ -418,7 +414,7 @@
   }
   function typeHint(t) {
     return t === 'ride' ? 'Chi phí để chạy xe: trừ vào số còn lại. (Xăng ghi ở mục Đổ xăng, đừng nhập ở đây.)'
-      : t === 'personal' ? 'Tiền lấy từ thu nhập Grab để dùng riêng. Khoản chi cá nhân mới nên ghi ở tab Giao dịch (chọn tài khoản "Tiền Grab") để liên thông với sổ tài chính.'
+      : t === 'personal' ? 'Tiền lấy từ thu nhập Grab để dùng riêng. Khoản chi cá nhân mới nên ghi bằng nút ＋ → Chi tiêu (chọn tài khoản "Tiền Grab") để liên thông với sổ tài chính.'
         : 'Tiền bạn tách ra để dành từ thu nhập Grab.';
   }
 
@@ -734,7 +730,7 @@
     return html;
   }
 
-  // ---------------------------------------------------------------- sổ tài chính (Tổng quan, Giao dịch, Tài khoản)
+  // ---------------------------------------------------------------- sổ tài chính (Trang chủ, Sổ giao dịch, Tiền & nợ)
   const debtOf = id => S.debts.find(d => d.id === id);
   const debtLabel = d => (d.kind === 'card' ? 'Thẻ ' : '') + d.name;
   const acctName = id => (id === GRAB ? 'Tiền Grab' : id === 'none' ? 'Không trừ tài khoản nào' : debtOf(id) ? debtLabel(debtOf(id)) : ((S.accounts.find(a => a.id === id) || {}).name || '(đã xoá)'));
@@ -755,12 +751,15 @@
     if (refOnly) h += `<p class="hint center">${refOnly} giao dịch nằm trước ngày bắt đầu sổ: có trong báo cáo thu chi nhưng không cộng vào số dư tài khoản.</p>`;
     return h;
   }
-  function backupAlert() {
+  function backupMsg() { // '' nếu chưa cần nhắc
     if ((S.shifts.length + S.expenses.length + S.tx.length) === 0) return '';
     const last = S.lastBackup ? new Date(S.lastBackup) : null;
     const days = last ? (Date.now() - last) / 864e5 : Infinity;
-    if (days <= 3) return '';
-    return `<div class="alert bad"><div>💾 <b>${last ? 'Đã ' + Math.floor(days) + ' ngày chưa sao lưu.' : 'Bạn chưa sao lưu lần nào.'}</b> Dữ liệu chỉ nằm trên máy này.</div><button class="btn sm" data-act="export">Sao lưu</button></div>`;
+    return days <= 3 ? '' : last ? 'Đã ' + Math.floor(days) + ' ngày chưa sao lưu' : 'Bạn chưa sao lưu lần nào';
+  }
+  function backupAlert() {
+    const msg = backupMsg();
+    return msg ? `<div class="alert bad"><div>💾 <b>${msg}.</b> Dữ liệu chỉ nằm trên máy này.</div><button class="btn sm" data-act="export">Sao lưu</button></div>` : '';
   }
   function catBars(obj, cls) {
     const keys = Object.keys(obj).sort((a, b) => obj[b] - obj[a]);
@@ -787,43 +786,73 @@
     return `<button class="row" data-act="${act}" data-id="${e.id}"><div class="l"><b>${esc(title)}</b><span class="muted">${esc(sub)}</span></div><div class="amt ${cls}">${amt}</div></button>`;
   }
 
-  function viewFinance() {
-    const ready = L.ledgerReady(S);
-    const r = L.monthRange(monthOff);
-    const rep = L.periodReport(S, r.from, r.to);
-    let html = reminderAlerts() + backupAlert();
-    if (!ready) {
-      html += `<section class="card"><div class="eyebrow">Sổ tài chính</div>
-        <h2 style="margin-top:6px">Bắt đầu sổ tài chính</h2>
-        <p class="muted small" style="margin:0 0 4px">Chọn ngày bắt đầu sổ và nhập số dư hiện có của các tài khoản (ví, ngân hàng...). Từ đó lương, chi tiêu, chuyển khoản và thu nhập Grab đều tự liên thông với nhau, dùng được lâu dài.</p>
-        <button class="btn primary lg" data-act="tab" data-tab="accounts">Thiết lập ngay</button></section>`;
-    } else {
+  // ---- Trang chủ: hôm nay được bao nhiêu, đang có bao nhiêu tiền, có gì cần để ý
+  const HOME_DAYS = 10; // khoản đến hạn trong từng này ngày tới thì hiện ở Trang chủ
+  const noteRow = (act, title, sub, right, cls) => `<button class="row" ${act}><div class="l"><b class="${cls || ''}">${title}</b>${sub ? `<span class="muted">${sub}</span>` : ''}</div>${right || ''}</button>`;
+  function attentionCard() {
+    const today = L.todayKey(), rd = Number(S.settings.remindDays) || 3;
+    const rows = [], bk = backupMsg(), ps = L.fuelPriceStatus(S);
+    if (bk) rows.push(noteRow('data-act="export"', bk, 'Dữ liệu chỉ nằm trên máy này', '<span class="tag">Sao lưu</span>', 'neg'));
+    const up = L.upcoming(S, today, Math.max(HOME_DAYS, rd));
+    up.slice(0, 4).forEach(u => {
+      const inc = u.kind === 'recurring' && u.type === 'income', soon = u.overdue || L.daysBetween(today, u.date) <= rd;
+      rows.push(noteRow(soon ? `data-act="do-upcoming" ${dataOf(u)}` : 'data-act="tab" data-tab="plan"', esc(u.title),
+        `<span class="${u.overdue ? 'neg' : ''}">${dmOf(u.date)} · ${relDays(u.date, today)}</span>`,
+        `<div class="amt ${inc ? 'pos' : ''}">${u.amount ? (inc ? '+' : '') + fmtMoney(u.amount) : ''}${soon ? `<span class="tag">${actionLabel(u)}</span>` : ''}</div>`));
+    });
+    L.PARTS.map(p => L.partStatus(S, p.item)).filter(L.partDueSoon).forEach(st => rows.push(noteRow('data-act="goto-car"', 'Thay ' + esc(st.item.toLowerCase()), 'Theo odo gần nhất',
+      `<div class="amt ${st.remaining < 0 ? 'neg' : 'warnc'}">${st.remaining < 0 ? 'quá ' + fmtInt(-st.remaining) : 'còn ' + fmtInt(st.remaining)} km</div>`)));
+    if (ps.show && S.shifts.length) rows.push(noteRow('data-act="price-sheet"', ps.date ? `Giá xăng ${ps.days} ngày chưa cập nhật` : 'Chưa xác nhận giá xăng', `Đang dùng ${fmtInt(L.priceOn(S, today))}đ/lít`, '<span class="tag">Cập nhật</span>'));
+    if (!rows.length) return '';
+    return `<section class="card tight"><div class="group-h">Cần để ý</div>${rows.join('')}${up.length > 4 ? `<button class="link" data-act="tab" data-tab="plan" style="padding:8px 0 10px">+${up.length - 4} khoản khác sắp đến hạn ›</button>` : ''}</section>`;
+  }
+  function runCard() {
+    const a = S.active;
+    return `<section class="card run"><div class="eyebrow">Đang chạy</div>
+        <div class="big" id="timer">${elapsed(a.start)}</div>
+        <div class="muted">Bắt đầu ${fmtTime(a.start)} · odo đầu ${fmtInt(a.odoStart)} km</div>
+        <button class="btn primary lg" data-act="end-shift">Kết thúc ca</button>
+        <button class="link danger" data-act="cancel-shift">Huỷ ca này</button></section>`;
+  }
+  function viewHome() {
+    const t = L.todayKey(), td = L.summarize(S, t, t), wk = L.weekRange(0), w = L.summarize(S, wk.from, wk.to);
+    const facts = td.nShifts ? [td.nShifts + ' ca', fmtKm(td.km) + ' km'].concat(td.hours > 0 ? [fmtDur(td.hours)] : []).join(' · ') : 'Chưa có ca nào hôm nay';
+    let html = `<section class="hero"><div class="muted">Thực nhận · ${keyLabel(t)}</div>
+      <div class="big">${fmtMoney(td.income)}</div>
+      <div class="muted">${facts}</div><div class="muted">Tuần này ${fmtMoney(w.income)}</div></section>`;
+    html += S.active ? runCard() : `<button class="btn primary lg" data-act="start-sheet" style="margin:0 0 14px">Bắt đầu ca</button>`;
+    if (L.ledgerReady(S)) {
       const b = L.accountBalances(S);
-      const rows = S.accounts.map(a => ({ id: a.id, name: a.name, v: b.byId[a.id] })).concat(b.grab == null ? [] : [{ id: GRAB, name: 'Tiền Grab', v: b.grab }]);
-      const hasDebt = S.debts.length > 0;
-      html += `<section class="card"><div class="eyebrow">${hasDebt ? 'Tài sản ròng (tài sản − nợ)' : 'Tổng tài sản'}</div>
-        <div class="big ${(hasDebt ? b.net : b.total) < 0 ? 'neg' : ''}">${fmtMoney(hasDebt ? b.net : b.total)}</div>
-        ${rows.map(a => `<div class="kv"><span>${esc(a.name)}</span><b class="${a.v < 0 ? 'neg' : ''}">${fmtMoney(a.v)}</b></div>`).join('')}
-        ${hasDebt ? `<div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span>Tổng tài sản</span><b>${fmtMoney(b.total)}</b></div>
-          <div class="kv"><span>Nợ phải trả</span><b class="neg">−${fmtMoney(b.debtTotal)}</b></div>` : ''}
-        <button class="link left" data-act="tab" data-tab="accounts">Quản lý tài khoản và nợ ›</button></section>`;
+      html += `<button class="card tap" data-act="tab" data-tab="accounts"><span class="tap-h"><span>Tiền đang có</span><span>Xem ›</span></span>
+        <b class="mid ${b.total < 0 ? 'neg' : ''}">${fmtMoney(b.total)}</b>${b.grab == null ? '' : `<span class="muted small">Trong đó Tiền Grab ${fmtMoney(b.grab)}</span>`}</button>`;
+    } else {
+      const p = L.grabPot(S);
+      if (p) html += `<button class="card tap" data-act="goto-pot"><span class="tap-h"><span>Tiền Grab đang cầm</span><span>Xem ›</span></span><b class="mid ${p.expected < 0 ? 'neg' : ''}">${fmtMoney(p.expected)}</b></button>`;
+      html += `<section class="card"><h2>Bắt đầu sổ tài chính</h2>
+        <p class="muted small" style="margin:0">Nhập số dư ví, ngân hàng một lần để theo dõi cả lương, chi tiêu và nợ.</p>
+        <button class="btn" data-act="tab" data-tab="accounts" style="margin-top:12px">Thiết lập</button></section>`;
     }
-    html += monthNavHtml(monthOff, 'fin-prev', 'fin-next');
-    html += `<div class="tiles">
-      <div class="tile in"><div class="k">THU</div>${tileHtml('', tileNum(rep.income))}</div>
-      <div class="tile out"><div class="k">CHI</div>${tileHtml('', tileNum(rep.expense))}</div>
-      <div class="tile"><div class="k">CHÊNH LỆCH</div>${tileHtml(sgn(rep.net), (rep.net > 0 ? '+' : '') + tileNum(rep.net))}</div></div>`;
-    if (ready) html += `<button class="btn primary" data-act="add-tx" style="margin:0 0 14px">＋ Thêm giao dịch</button>`;
-    if (rep.expense > 0) html += `<section class="card"><div class="eyebrow" style="margin-bottom:10px">Chi theo danh mục</div>${catBars(rep.expenseCats, '')}</section>`;
-    if (rep.income > 0) html += `<section class="card"><div class="eyebrow" style="margin-bottom:10px">Thu theo nguồn</div>${catBars(rep.incomeCats, 'in')}</section>`;
-    const recent = L.unifiedEntries(S, r.from, r.to).slice(0, 6);
-    if (recent.length) {
-      html += `<section class="card tight"><div class="group-h">Giao dịch gần đây</div>${recent.map(entryRow).join('')}<button class="link" data-act="tab" data-tab="ledger">Xem tất cả ›</button></section>`;
-    } else if (ready) {
-      html += `<div class="empty">Chưa có giao dịch nào trong tháng này.</div>`;
-    }
-    html += reportNotes(rep, r);
-    return html;
+    return html + attentionCard();
+  }
+
+  // ---- Nút ＋: ghi nhanh từ bất kỳ màn hình nào
+  const QUICK = [
+    ['fill', 'Đổ xăng', '<path d="M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M3 20h12M7 8h4M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"/>'],
+    ['expense', 'Chi tiêu', '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],
+    ['income', 'Thu vào', '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>'],
+    ['extra', 'Tip / thưởng', '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-4-2.5-4S12 7 12 7zM12 7c5 0 5-4 2.5-4S12 7 12 7z"/>'],
+    ['transfer', 'Chuyển tiền', '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>'],
+    ['debtpay', 'Trả nợ', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>'],
+    ['maint', 'Bảo dưỡng', '<path d="M14.5 6.5a4 4 0 0 1 5-1l-2.5 2.5 1 2 2 0 1.5-1.5a4 4 0 0 1-5.5 4.5L9 20a2 2 0 0 1-3-3l7-7a4 4 0 0 1 1.5-3.5z"/>'],
+    ['shift', 'Ca đã chạy', '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
+  ];
+  function quickSheet() {
+    openSheet('Ghi nhanh', `<div class="quick">${QUICK.map(q => `<button data-act="quick-go" data-k="${q[0]}"><svg viewBox="0 0 24 24">${q[2]}</svg>${q[1]}</button>`).join('')}</div>`);
+  }
+  function startSheet() {
+    const cur = L.lastKnownOdo(S);
+    openSheet('Bắt đầu ca', `${intField('startOdo', 'Odo hiện tại', '', { ph: cur ? fmtInt(cur) : 'vd 12.345', suf: 'km', focus: true, hint: cur ? `Odo gần nhất đã ghi: ${fmtInt(cur)} km.` : 'Nhìn đồng hồ xe rồi nhập. Số này làm mốc khởi đầu.' })}
+      <button class="btn primary lg" data-act="start-shift">Bắt đầu ca</button>`);
   }
 
   function viewLedger() {
@@ -831,23 +860,26 @@
     const rep = L.periodReport(S, r.from, r.to);
     let items = L.unifiedEntries(S, r.from, r.to);
     if (ledFilter !== 'all') items = items.filter(e => e.type === ledFilter);
-    let html = L.ledgerReady(S) ? `<button class="btn primary lg" data-act="add-tx" style="margin:0 0 14px">＋ Thêm giao dịch</button>`
-      : `<div class="alert"><div>Hãy thiết lập sổ tài chính ở tab <b>Tài khoản</b> trước khi thêm giao dịch.</div><button class="btn sm" data-act="tab" data-tab="accounts">Thiết lập</button></div>`;
+    let html = L.ledgerReady(S) ? '' : `<div class="alert"><div>Hãy thiết lập sổ tài chính ở tab <b>Tiền & nợ</b> trước khi thêm giao dịch.</div><button class="btn sm" data-act="tab" data-tab="accounts">Thiết lập</button></div>`;
     html += monthNavHtml(monthOff, 'led-prev', 'led-next');
     html += `<div class="tiles">
       <div class="tile in"><div class="k">THU</div>${tileHtml('', tileNum(rep.income))}</div>
       <div class="tile out"><div class="k">CHI</div>${tileHtml('', tileNum(rep.expense))}</div>
       <div class="tile"><div class="k">CHÊNH LỆCH</div>${tileHtml(sgn(rep.net), (rep.net > 0 ? '+' : '') + tileNum(rep.net))}</div></div>`;
-    html += reportNotes(rep, r);
+    const cats = (rep.expense > 0 ? `<div class="group-h" style="padding:4px 0 8px">Chi theo danh mục</div>${catBars(rep.expenseCats, '')}` : '')
+      + (rep.income > 0 ? `<div class="group-h" style="padding:4px 0 8px">Thu theo nguồn</div>${catBars(rep.incomeCats, 'in')}` : '');
+    const notes = reportNotes(rep, r);
+    if (cats || notes) html += `<details class="card fold" ${catOpen ? 'open' : ''}><summary>Tiền vào ra theo danh mục</summary>${cats}${notes}</details>`;
     html += `<div class="seg" style="margin-bottom:12px">${[['all', 'Tất cả'], ['income', 'Thu'], ['expense', 'Chi'], ['transfer', 'Chuyển'], ['debtpay', 'Trả nợ']].map(f =>
       `<button class="${ledFilter === f[0] ? 'on' : ''}" data-act="led-filter" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>`;
-    if (!items.length) return html + `<div class="empty">Không có giao dịch nào.</div>`;
+    if (!items.length) return html + `<div class="empty">Không có giao dịch nào.<br>Bấm nút ＋ bên dưới để ghi.</div>`;
     const groups = {};
     items.forEach(e => (groups[e.date] = groups[e.date] || []).push(e));
     return html + `<section class="card tight">${Object.keys(groups).sort().reverse().map(k =>
       `<div class="group-h">${keyLabel(k)}</div>` + groups[k].map(entryRow).join('')).join('')}</section>`;
   }
 
+  const moneySeg = () => `<div class="seg" style="margin-bottom:14px"><button class="${tab === 'accounts' ? 'on' : ''}" data-act="tab" data-tab="accounts">Tài khoản & nợ</button><button class="${tab === 'plan' ? 'on' : ''}" data-act="tab" data-tab="plan">Đến hạn & định kỳ</button></div>`;
   function viewAccounts() {
     if (!L.ledgerReady(S)) {
       const def = S.capital ? S.capital.date : L.lastDayOfPrevMonth();
@@ -984,15 +1016,6 @@
   const actionLabel = u => (u.kind === 'recurring' ? (u.type === 'income' ? 'Đã nhận' : 'Đã chi') : 'Đã trả');
   const dataOf = u => `data-kind="${u.kind}" data-id="${u.id}" data-date="${u.date}"`;
 
-  // Nhắc ở Tổng quan: các khoản đến hạn trong vòng N ngày tới (hoặc đã quá hạn chưa xử lý)
-  function reminderAlerts() {
-    const today = L.todayKey(), rd = Number(S.settings.remindDays) || 3;
-    const items = L.upcoming(S, today, rd);
-    if (!items.length) return '';
-    return items.slice(0, 3).map(u => `<div class="alert ${u.overdue ? 'bad' : ''}"><div>⏰ <b>${esc(u.title)}</b> · ${dmOf(u.date)} (${relDays(u.date, today)})${u.amount ? ' · ' + fmtMoney(u.amount) : ''}</div><button class="btn sm" data-act="do-upcoming" ${dataOf(u)} style="margin:0">${actionLabel(u)}</button></div>`).join('')
-      + (items.length > 3 ? `<button class="link" data-act="tab" data-tab="plan">+${items.length - 3} khoản khác sắp đến hạn ›</button>` : '');
-  }
-
   function upcomingRow(u, today) {
     const inc = u.kind === 'recurring' && u.type === 'income';
     const extra = u.kind === 'loan' && u.row ? ` · gốc ${fmtMoney(u.row.principal)} + lãi ${fmtMoney(u.row.interest)}` : '';
@@ -1005,12 +1028,12 @@
     const today = L.todayKey(), rd = Number(S.settings.remindDays) || 3;
     const items = L.upcoming(S, today, 30);
     const recRows = S.recurring.map(r => `<button class="row" data-act="edit-rec" data-id="${r.id}"><div class="l"><b>${esc(r.name)}</b><span class="muted">${r.type === 'income' ? 'Thu' : 'Chi'} · ngày ${(r.days || []).join(', ')} hằng tháng${r.active === false ? ' · tạm dừng' : ''}</span></div><div class="amt ${r.type === 'income' ? 'pos' : ''}">${r.amount ? (r.type === 'income' ? '+' : '') + fmtMoney(r.amount) : ''}</div></button>`).join('');
-    return `<section class="card"><div class="eyebrow">Nhắc hẹn</div>
-        <p class="muted small" style="margin:6px 0 10px">App nhắc trước <b>${rd} ngày</b> ở màn Tổng quan mỗi khi bạn mở app (đổi ở Cài đặt). Muốn iPhone tự báo thức kể cả khi chưa mở app, hãy thêm các khoản vào Lịch.</p>
-        <button class="btn primary" data-act="export-ics">📅 Thêm vào Lịch iPhone</button></section>
-      <section class="card tight"><div class="group-h">Sắp đến hạn · 30 ngày tới</div>${items.length ? items.map(u => upcomingRow(u, today)).join('') : '<div class="empty">Chưa có khoản nào. Hãy thêm khoản định kỳ (lương, tiền nhà...) hoặc khoản nợ.</div>'}</section>
+    return `<section class="card tight"><div class="group-h">Sắp đến hạn · 30 ngày tới</div>${items.length ? items.map(u => upcomingRow(u, today)).join('') : '<div class="empty">Chưa có khoản nào. Hãy thêm khoản định kỳ (lương, tiền nhà...) hoặc khoản nợ.</div>'}</section>
       <section class="card tight"><div class="group-h">Khoản định kỳ (lương, chuyển cho vợ, tiền nhà...)</div>${recRows || '<div class="empty">Chưa có khoản định kỳ nào.</div>'}
-        <div style="padding:6px 12px 10px"><button class="btn" data-act="add-rec">＋ Thêm khoản định kỳ</button></div></section>`;
+        <div style="padding:6px 12px 10px"><button class="btn" data-act="add-rec">＋ Thêm khoản định kỳ</button></div></section>
+      <section class="card"><div class="eyebrow">Nhắc hẹn</div>
+        <p class="muted small" style="margin:6px 0 10px">App nhắc trước <b>${rd} ngày</b> ở Trang chủ mỗi khi bạn mở app (đổi ở Cài đặt). Muốn iPhone tự báo thức kể cả khi chưa mở app, hãy thêm các khoản vào Lịch.</p>
+        <button class="btn" data-act="export-ics">📅 Thêm vào Lịch iPhone</button></section>`;
   }
 
   // ---- Sheet: khoản định kỳ
@@ -1255,7 +1278,7 @@
       <section class="card"><h2>Nhắc hẹn</h2>
         <div class="fld"><label for="remindSel">Nhắc trước khi đến hạn</label>
           <select id="remindSel" data-setting="remindDays">${[1, 2, 3, 5, 7].map(n => `<option value="${n}" ${n === rd ? 'selected' : ''}>${n} ngày</option>`).join('')}</select></div>
-        <p class="hint" style="margin:0">Áp dụng cho khoản định kỳ, khoản vay và thẻ tín dụng: hiện ở màn Tổng quan khi mở app và làm giờ báo thức trong file Lịch (tab Kế hoạch).</p></section>
+        <p class="hint" style="margin:0">Áp dụng cho khoản định kỳ, khoản vay và thẻ tín dụng: hiện ở Trang chủ khi mở app và làm giờ báo thức trong file Lịch (Tiền & nợ → Đến hạn).</p></section>
       ${securityCard()}
       <section class="card"><h2>Sao lưu dữ liệu</h2>
         <p class="muted small" style="margin:0 0 10px">Dữ liệu chỉ lưu trên điện thoại này. Hãy sao lưu thường xuyên (lưu file vào Files/iCloud). Lần cuối: <b>${last}</b>.${vaultKey ? ' File xuất ra được <b>mã hoá bằng mật khẩu hiện tại</b>; muốn mở lại phải nhớ mật khẩu đó.' : ''}</p>
@@ -1268,9 +1291,9 @@
   // ---------------------------------------------------------------- dựng màn hình
   function render(scrollTop) {
     if (locked) return;
-    $('#view').innerHTML = ({ overview: viewFinance, ledger: viewLedger, accounts: viewAccounts, plan: viewPlan, grab: viewGrab, settings: viewSettings })[tab]();
+    $('#view').innerHTML = ({ overview: viewHome, ledger: viewLedger, accounts: () => (L.ledgerReady(S) ? moneySeg() : '') + viewAccounts(), plan: () => moneySeg() + viewPlan(), grab: viewGrab, settings: viewSettings })[tab]();
     $('#title').textContent = TITLES[tab];
-    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'plan' ? 'accounts' : tab)));
     document.body.classList.toggle('on-settings', tab === 'settings');
     if (scrollTop) window.scrollTo(0, 0);
   }
@@ -1289,9 +1312,21 @@
     const cur = L.lastKnownOdo(S);
     if (odo < cur && !confirm(`Odo bạn nhập (${fmtInt(odo)}) nhỏ hơn số đã ghi gần nhất (${fmtInt(cur)}). Vẫn bắt đầu ca?`)) return;
     S.active = { start: new Date().toISOString(), odoStart: odo };
-    save(); render(); toast('Đã bắt đầu ca. Chúc chạy thuận lợi!');
+    save(); closeSheet(); render(true); toast('Đã bắt đầu ca. Chúc chạy thuận lợi!');
   };
   A['cancel-shift'] = () => { if (confirm('Huỷ ca đang chạy? Ca này sẽ không được lưu.')) { S.active = null; save(); render(); } };
+  A['start-sheet'] = () => startSheet();
+  A.quick = () => quickSheet();
+  A['quick-go'] = el => {
+    const k = el.dataset.k;
+    closeSheet();
+    if (k === 'fill') return fillSheet(null);
+    if (k === 'maint') return maintSheet(null);
+    if (k === 'extra') return extraSheet();
+    if (k === 'shift') return simpleSheet(null);
+    if (k === 'debtpay' && L.ledgerReady(S) && !S.debts.length) { toast('Chưa có khoản nợ nào. Thêm ở đây trước nhé'); tab = 'accounts'; render(true); return; }
+    txSheet(null, { type: k });
+  };
   A['end-shift'] = () => shiftSheet('end');
   A['manual-shift'] = () => simpleSheet(null);
   A['edit-shift'] = el => { const sh = S.shifts.find(x => x.id === el.dataset.id); if (sh) (sh.noClock ? simpleSheet(sh) : shiftSheet('edit', sh)); };
@@ -1504,9 +1539,8 @@
 
   // ---- Sổ tài chính: điều hướng
   A.gsub = el => { gsub = el.dataset.s; render(true); };
+  A['goto-car'] = () => { tab = 'grab'; gsub = 'car'; render(true); };
   A['goto-pot'] = () => { tab = 'grab'; gsub = 'pot'; render(true); };
-  A['fin-prev'] = () => { monthOff--; render(); };
-  A['fin-next'] = () => { if (monthOff < 0) { monthOff++; render(); } };
   A['led-prev'] = () => { monthOff--; render(); };
   A['led-next'] = () => { if (monthOff < 0) { monthOff++; render(); } };
   A['led-filter'] = el => { ledFilter = el.dataset.f; render(); };
@@ -1586,7 +1620,7 @@
     v.to = val('f-to') || undefined;
     v.debt = val('f-debt') || undefined;
     txType = el.dataset.t;
-    if (txType === 'debtpay' && !S.debts.length) { toast('Hãy thêm khoản nợ ở tab Tài khoản trước'); return; }
+    if (txType === 'debtpay' && !S.debts.length) { toast('Hãy thêm khoản nợ ở Tiền & nợ trước'); return; }
     $('#txseg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === txType));
     $('#txf').innerHTML = txFields(txType, null, v);
     if (txType === 'debtpay') refreshDebtPay();
@@ -1844,7 +1878,7 @@
   };
   A['del-maint'] = el => { if (confirm('Xoá mục bảo dưỡng này?')) { S.maint = S.maint.filter(x => x.id !== el.dataset.id); save(); closeSheet(); render(); } };
 
-  // Tổng quan
+  // Báo cáo Grab
   A.period = el => { period = { kind: el.dataset.k, off: 0 }; render(); };
   A.prev = () => { period.off--; render(); };
   A.next = () => { if (period.off < 0) { period.off++; render(); } };
@@ -2044,6 +2078,7 @@
     rd.readAsText(f);
   });
 
+  document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('fold')) catOpen = e.target.open; }, true);
   setInterval(() => { const t = $('#timer'); if (t && S.active) t.textContent = elapsed(S.active.start); }, 20000);
   // Tự khoá khi rời app đủ lâu (đặt ở Cài đặt → Bảo mật)
   document.addEventListener('visibilitychange', () => {
@@ -2053,7 +2088,7 @@
       if (vaultKey && !locked && lm === 0) lockApp();
     } else if (vaultKey && !locked && hiddenAt && lm > 0 && Date.now() - hiddenAt >= lm * 60000) {
       lockApp();
-    } else if (!locked && tab === 'grab' && gsub === 'shift' && !$('#sheet-root')) render();
+    } else if (!locked && (tab === 'overview' || (tab === 'grab' && gsub === 'shift' && !val('startOdo'))) && !$('#sheet-root')) render();
   });
 
   // Màn khoá

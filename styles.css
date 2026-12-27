@@ -183,7 +183,27 @@ svg.chart line { stroke: var(--line); }
 #nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #nav button.on { color: var(--accent); }
 #nav button.on span { font-weight: 800; }
+#nav .plus i { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; }
+#nav .plus svg { width: 26px; height: 26px; stroke-width: 2.4; }
+#nav .plus:active i { transform: scale(.94); }
 body.noscroll #nav { display: none; }
+
+/* Trang chủ và bảng ghi nhanh */
+.hero { padding: 4px 2px 16px; }
+.hero .big { font-size: 46px; }
+.card.tap { display: block; width: 100%; appearance: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tap-h { display: flex; justify-content: space-between; color: var(--muted); font-size: 14px; }
+.tap-h span:last-child { color: var(--accent-d); font-weight: 600; }
+.card.tap .mid { display: block; font-size: 26px; letter-spacing: -.02em; line-height: 1.25; }
+.tag { display: inline-block; font-size: 13px; font-weight: 600; color: var(--accent-d); background: var(--accent-t); border-radius: 999px; padding: 4px 11px; white-space: nowrap; flex: none; }
+.amt .tag { display: table; margin: 4px 0 0 auto; }
+.warnc { color: var(--amber); }
+.fold { padding: 8px 16px; }
+.fold[open] { padding-bottom: 12px; }
+.quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quick button { appearance: none; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-weight: 600; border-radius: 16px; padding: 16px 8px; min-height: 88px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.quick button:active { transform: scale(.98); }
+.quick svg { width: 26px; height: 26px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Sheet */
 .sheet-bg { position: fixed; inset: 0; z-index: 30; background: rgba(8, 20, 15, .5); }
