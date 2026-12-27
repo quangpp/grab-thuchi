@@ -41,11 +41,11 @@
       saveChain = saveChain
         .then(() => V.encryptText(key, text))
         .then(rec => { localStorage.setItem(KEY_ENC, JSON.stringify(Object.assign({}, header, rec))); })
-        .catch(() => toast('⚠️ Không lưu được dữ liệu trên máy này!'));
+        .catch(() => toast('Không lưu được dữ liệu trên máy này!'));
       return true;
     }
     try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
-    catch (e) { toast('⚠️ Không lưu được dữ liệu trên máy này!'); return false; }
+    catch (e) { toast('Không lưu được dữ liệu trên máy này!'); return false; }
   }
 
   // ---------------------------------------------------------------- tiện ích
@@ -72,6 +72,33 @@
     clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
   }
 
+  // ---------------------------------------------------------------- bộ biểu tượng (nét vẽ, theo màu chữ)
+  const ICON = {
+    fuel: '<path d="M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M3 20h12M7 8h4M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"/>',
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+    gift: '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-4-2.5-4S12 7 12 7zM12 7c5 0 5-4 2.5-4S12 7 12 7z"/>',
+    swap: '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+    card: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+    tool: '<path d="M14.5 6.5a4 4 0 0 1 5-1l-2.5 2.5 1 2 2 0 1.5-1.5a4 4 0 0 1-5.5 4.5L9 20a2 2 0 0 1-3-3l7-7a4 4 0 0 1 1.5-3.5z"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    cash: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.7"/><path d="M6.5 12h.01M17.5 12h.01"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    save: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 10.5a4 4 0 0 1 .5 7.97M12 20v-8M9 14.5l3-3 3 3"/>',
+    warn: '<path d="M12 4L2.8 19.5h18.4zM12 10v4.5M12 17h.01"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.5v4.5M12 8h.01"/>',
+    check: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.7-5"/>',
+    lock: '<rect x="5" y="11" width="14" height="9.5" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    bank: '<path d="M4 10l8-6 8 6zM6 10v8M10 10v8M14 10v8M18 10v8M4 20.5h16"/>',
+    up: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+    down: '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>',
+    drop: '<path d="M12 3.5c4 4.6 6 7.6 6 10.5a6 6 0 0 1-12 0c0-2.9 2-5.9 6-10.5z"/>',
+    tire: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5V9M12 15v5.5M3.5 12H9M15 12h5.5"/>',
+    brake: '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M4.5 6a9.5 9.5 0 0 0 0 12M19.5 6a9.5 9.5 0 0 1 0 12"/>',
+    chain: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+    spark: '<path d="M13 3L5.5 13.5H12L11 21l7.5-10.5H12z"/>',
+  };
+  const ic = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[name] || ICON.info}</svg>`;
+
   // ---------------------------------------------------------------- ô nhập
   const moneyField = (id, label, v, opt) => {
     opt = opt || {};
@@ -94,7 +121,7 @@
     closeSheet();
     const root = document.createElement('div');
     root.id = 'sheet-root';
-    root.innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="sheet-head"><h3>${esc(title)}</h3><button class="x" data-act="close-sheet" aria-label="Đóng">✕</button></div><div class="sheet-body">${body}</div></div>`;
+    root.innerHTML = `<div class="sheet-bg" data-act="close-sheet"></div><div class="sheet" role="dialog" aria-label="${esc(title)}"><div class="grip" aria-hidden="true"></div><div class="sheet-head"><h3>${esc(title)}</h3><button class="x" data-act="close-sheet" aria-label="Đóng">✕</button></div><div class="sheet-body">${body}</div></div>`;
     document.body.appendChild(root);
     document.body.classList.add('noscroll');
     const f = root.querySelector('[data-focus]'); if (f) setTimeout(() => f.focus(), 60);
@@ -116,7 +143,7 @@
     const st = L.fuelPriceStatus(S);
     if (!st.show) return '';
     const msg = st.date ? `Giá xăng đã ${st.days} ngày chưa cập nhật` : 'Bạn chưa xác nhận giá xăng';
-    return `<div class="alert"><div>⛽ <b>${msg}</b> (đang dùng ${fmtInt(L.priceOn(S, L.todayKey()))}đ/lít). Giá chỉ ảnh hưởng các ca từ hôm nay trở đi.</div>
+    return `<div class="alert"><div>${ic('fuel')} <b>${msg}</b> (đang dùng ${fmtInt(L.priceOn(S, L.todayKey()))}đ/lít). Giá chỉ ảnh hưởng các ca từ hôm nay trở đi.</div>
       <div style="display:flex;flex-direction:column;gap:6px;margin-left:auto;flex:none">
         <button class="btn sm" data-act="price-sheet" style="margin:0">Cập nhật</button>
         <button class="btn sm" data-act="price-same" style="margin:0">Chưa đổi</button></div></div>`;
@@ -315,8 +342,8 @@
     const last = sortedDesc(S.checks, c => c.at).slice(0, 3);
     const ex = L.grabExcluded(S);
     const warn = implicit
-      ? `<div class="alert"><div>ℹ️ <b>Bạn chưa nhập vốn ban đầu</b> nên app tính Tiền Grab từ 0 kể từ ${cd}, mọi ca đã nhập đều được cộng. Nếu bạn có sẵn một số tiền Grab từ trước, bấm "Nhập vốn" bên dưới.</div></div>`
-      : ex.n > (cap.ack || 0) ? `<div class="alert bad"><div>⚠️ <b>${ex.n} ca (thu ${fmtMoney(ex.income)}) không được cộng</b> vì nằm ${cap.when === 'start' ? 'trước' : 'từ'} ngày chốt vốn (${cd}${cap.when === 'start' ? '' : ' trở về trước'}): app coi chúng đã nằm trong vốn. Nếu chưa tính vào vốn, hãy lùi ngày chốt vốn lên sớm hơn ca đầu tiên (hoặc chọn "Đầu ngày"), hoặc xoá vốn để tính từ 0.</div><div style="display:flex;flex-direction:column;gap:6px;margin-left:auto;flex:none"><button class="btn sm" data-act="set-capital" style="margin:0">Sửa vốn</button><button class="btn sm" data-act="ack-excluded" style="margin:0">Đã hiểu</button></div></div>` : '';
+      ? `<div class="alert"><div>${ic('info')} <b>Bạn chưa nhập vốn ban đầu</b> nên app tính Tiền Grab từ 0 kể từ ${cd}, mọi ca đã nhập đều được cộng. Nếu bạn có sẵn một số tiền Grab từ trước, bấm "Nhập vốn" bên dưới.</div></div>`
+      : ex.n > (cap.ack || 0) ? `<div class="alert bad"><div>${ic('warn')} <b>${ex.n} ca (thu ${fmtMoney(ex.income)}) không được cộng</b> vì nằm ${cap.when === 'start' ? 'trước' : 'từ'} ngày chốt vốn (${cd}${cap.when === 'start' ? '' : ' trở về trước'}): app coi chúng đã nằm trong vốn. Nếu chưa tính vào vốn, hãy lùi ngày chốt vốn lên sớm hơn ca đầu tiên (hoặc chọn "Đầu ngày"), hoặc xoá vốn để tính từ 0.</div><div style="display:flex;flex-direction:column;gap:6px;margin-left:auto;flex:none"><button class="btn sm" data-act="set-capital" style="margin:0">Sửa vốn</button><button class="btn sm" data-act="ack-excluded" style="margin:0">Đã hiểu</button></div></div>` : '';
     return `${warn}<section class="card flow"><div class="eyebrow">Tiền Grab đang cầm (theo app)</div>
         <div class="ln" style="margin-top:6px"><span>Vốn ban đầu <span class="muted small">(${implicit ? 'chưa nhập, tính từ 0' : 'chốt ' + cd + ', ' + whenLabel(cap.when)})</span></span><span>${fmtMoney(p.cap)}</span></div>
         <div class="ln"><span>+ Thu nhập các ca <span class="muted small">(thu ròng + tip)</span></span><span>${fmtMoney(p.income)}</span></div>
@@ -328,8 +355,8 @@
         <div class="ln sum"><span>Tiền đang cầm</span><span>${fmtMoney(p.expected)}</span></div>
       </section>
       <section class="card">
-        ${p.saved > 0 ? `<div class="kv"><span>🏦 Để dành</span><b>${fmtMoney(p.saved)}</b></div>
-        <div class="kv" style="border-top:1.5px solid var(--text);margin-top:6px;padding-top:10px"><span style="color:var(--text);font-weight:700">✅ Tiền tiêu được</span><b class="${sgn(p.spendable)}" style="font-size:18px">${fmtMoney(p.spendable)}</b></div>` : ''}
+        ${p.saved > 0 ? `<div class="kv"><span>${ic('bank')} Để dành</span><b>${fmtMoney(p.saved)}</b></div>
+        <div class="kv" style="border-top:1.5px solid var(--text);margin-top:6px;padding-top:10px"><span style="color:var(--text);font-weight:700">${ic('check')} Tiền tiêu được</span><b class="${sgn(p.spendable)}" style="font-size:18px">${fmtMoney(p.spendable)}</b></div>` : ''}
         <div class="btn-row" style="margin-top:12px"><button class="btn primary" data-act="check-money">Kiểm kê tiền thật</button><button class="btn" data-act="set-capital">${implicit ? 'Nhập vốn' : 'Sửa vốn đầu'}</button></div>
         ${last.length ? `<div class="group-h" style="padding-left:0;margin-top:8px">Các lần kiểm kê gần đây</div>${last.map(c => `<div class="kv"><span>${fmtDM(c.at)} ${fmtTime(c.at)} · thực tế ${fmtMoney(c.total)}</span><b class="${c.diff === 0 ? 'pos' : sgn(c.diff)}">${c.diff === 0 ? 'khớp' : fmtSigned(c.diff)}</b></div>`).join('')}` : ''}
       </section>`;
@@ -470,11 +497,11 @@
     const oilCard = `<section class="card"><div class="eyebrow">Bảo dưỡng định kỳ</div>
       ${L.PARTS.map(p => {
         const st = L.partStatus(S, p.item);
-        if (!st.has) return `<div class="part"><div class="kv" style="margin:0"><span>${p.icon} ${esc(p.item)}</span><button class="btn sm" data-act="add-maint" data-item="${esc(p.item)}" style="margin:0">Ghi mốc</button></div>
+        if (!st.has) return `<div class="part"><div class="kv" style="margin:0"><span>${ic(p.icon)} ${esc(p.item)}</span><button class="btn sm" data-act="add-maint" data-item="${esc(p.item)}" style="margin:0">Ghi mốc</button></div>
           <div class="hint" style="margin:2px 0 8px">Chưa có mốc. Ghi lần thay gần nhất (odo, chi phí nhập 0 nếu không nhớ) để đếm km, chu kỳ ${fmtInt(st.iv)} km.</div></div>`;
         const cls = st.remaining < 0 ? 'over' : L.partDueSoon(st) ? 'warn' : '';
         const eta = pace && st.remaining > 0 ? Math.round(st.remaining / pace.perDay) : null;
-        return `<div class="part"><div class="kv" style="margin:0"><span>${p.icon} ${esc(p.item)}</span><b class="${st.remaining < 0 ? 'neg' : ''}">${st.remaining >= 0 ? 'còn ' + fmtInt(st.remaining) + ' km' : 'quá hạn ' + fmtInt(-st.remaining) + ' km'}</b></div>
+        return `<div class="part"><div class="kv" style="margin:0"><span>${ic(p.icon)} ${esc(p.item)}</span><b class="${st.remaining < 0 ? 'neg' : ''}">${st.remaining >= 0 ? 'còn ' + fmtInt(st.remaining) + ' km' : 'quá hạn ' + fmtInt(-st.remaining) + ' km'}</b></div>
           <div class="progress ${cls}"><i style="width:${Math.round(st.pct * 100)}%"></i></div>
           <div class="muted small">Đã đi ${fmtInt(st.since)}/${fmtInt(st.iv)} km kể từ lần thay (odo ${fmtInt(st.lastOdo)})${eta != null && eta <= 365 ? ` · còn khoảng ${eta} ngày (≈ ${dmOf(L.addDays(L.todayKey(), eta))})` : ''}</div>
           <button class="link" data-act="add-maint" data-item="${esc(p.item)}" style="margin:2px 0 12px">Ghi lần thay mới ›</button></div>`;
@@ -485,10 +512,10 @@
       <div class="big">${fmtInt(cur)} <span class="muted" style="font-size:18px">km</span></div>
       <div class="btn-row" style="margin-top:12px">
         <button class="btn" data-act="add-odo">Cập nhật odo</button>
-        <button class="btn" data-act="add-fill">⛽ Đổ xăng</button></div>
+        <button class="btn" data-act="add-fill">${ic('fuel')} Đổ xăng</button></div>
       <div class="btn-row" style="margin-top:10px">
-        <button class="btn" data-act="add-maint" data-item="Nhớt">🛢️ Ghi thay nhớt</button>
-        <button class="btn" data-act="add-maint">🔧 Bảo dưỡng khác</button></div></section>`;
+        <button class="btn" data-act="add-maint" data-item="Nhớt">${ic('drop')} Ghi thay nhớt</button>
+        <button class="btn" data-act="add-maint">${ic('tool')} Bảo dưỡng khác</button></div></section>`;
 
     const rates = `<section class="card"><div class="eyebrow">Đơn giá đang dùng để tính lãi</div>
       <div class="kv" style="margin-top:6px"><span>Mức tiêu hao</span><b>${fr.l100.toFixed(2).replace('.', ',')} lít/100km</b></div>
@@ -656,10 +683,10 @@
     const oil = L.oilStatus(S);
     L.PARTS.map(p => L.partStatus(S, p.item)).filter(L.partDueSoon).forEach(st => {
       const nm = st.item === 'Nhớt' ? 'nhớt' : st.item.toLowerCase();
-      html += `<div class="alert ${st.remaining < 0 ? 'bad' : ''}"><div>${st.icon} <b>${st.remaining < 0 ? 'Quá hạn thay ' + nm + ' ' + fmtInt(-st.remaining) + ' km' : 'Sắp tới hạn thay ' + nm + ' (còn ' + fmtInt(st.remaining) + ' km)'}.</b></div></div>`;
+      html += `<div class="alert ${st.remaining < 0 ? 'bad' : ''}"><div>${ic(st.icon)} <b>${st.remaining < 0 ? 'Quá hạn thay ' + nm + ' ' + fmtInt(-st.remaining) + ' km' : 'Sắp tới hạn thay ' + nm + ' (còn ' + fmtInt(st.remaining) + ' km)'}.</b></div></div>`;
     });
     if (!oil.has) {
-      html += `<div class="alert"><div>🛢️ <b>Chưa có mốc thay nhớt.</b> Khi thay, ghi ở Grab → Xe để app nhắc lần sau.</div></div>`;
+      html += `<div class="alert"><div>${ic('drop')} <b>Chưa có mốc thay nhớt.</b> Khi thay, ghi ở Grab → Xe để app nhắc lần sau.</div></div>`;
     }
     html += backupAlert();
 
@@ -682,12 +709,12 @@
     const tileMoney = n => (Math.abs(n) >= 1e7 ? fmtShort(n) + 'đ' : fmtMoney(n));
     const tv = (cls, text) => `<div class="v ${cls}" style="font-size:${text.length > 9 ? 14 : 17}px">${text}</div>`; // số dài thì thu nhỏ chữ cho vừa ô
     html += `<div class="tiles">
-      <div class="tile in"><div class="k">THỰC NHẬN</div>${tv('', tileMoney(m.income))}</div>
-      <div class="tile out"><div class="k">TỔNG CHI</div>${tv('', tileMoney(m.totalSpend))}</div>
-      <div class="tile"><div class="k">CÒN LẠI</div>${tv(sgn(m.remain), (m.remain > 0 ? '+' : '') + tileMoney(m.remain))}</div></div>
+      <div class="tile in"><div class="k">Thực nhận</div>${tv('', tileMoney(m.income))}</div>
+      <div class="tile out"><div class="k">Tổng chi</div>${tv('', tileMoney(m.totalSpend))}</div>
+      <div class="tile"><div class="k">Còn lại</div>${tv(sgn(m.remain), (m.remain > 0 ? '+' : '') + tileMoney(m.remain))}</div></div>
       <div class="tiles two">
-        <div class="tile"><div class="k">XĂNG ƯỚC (THEO DÕI)</div>${tv('', tileMoney(m.fuel))}</div>
-        <div class="tile"><div class="k">HAO MÒN (THEO DÕI)</div>${tv('', tileMoney(m.wear))}</div></div>`;
+        <div class="tile"><div class="k">Xăng ước (theo dõi)</div>${tv('', tileMoney(m.fuel))}</div>
+        <div class="tile"><div class="k">Hao mòn (theo dõi)</div>${tv('', tileMoney(m.wear))}</div></div>`;
 
     // Tầng 1
     const segs = [['Xăng đã đổ', m.fuelPaid, '#e0a030'], ['Chi chạy xe khác', m.rideExp, '#4a90d9'], ['Còn lại', Math.max(0, m.cashRun), 'var(--pos)']];
@@ -755,11 +782,11 @@
     if ((S.shifts.length + S.expenses.length + S.tx.length) === 0) return '';
     const last = S.lastBackup ? new Date(S.lastBackup) : null;
     const days = last ? (Date.now() - last) / 864e5 : Infinity;
-    return days <= 3 ? '' : last ? 'Đã ' + Math.floor(days) + ' ngày chưa sao lưu' : 'Bạn chưa sao lưu lần nào';
+    return days <= 3 ? '' : last ? 'Đã ' + Math.floor(days) + ' ngày chưa sao lưu' : 'Chưa sao lưu lần nào';
   }
   function backupAlert() {
     const msg = backupMsg();
-    return msg ? `<div class="alert bad"><div>💾 <b>${msg}.</b> Dữ liệu chỉ nằm trên máy này.</div><button class="btn sm" data-act="export">Sao lưu</button></div>` : '';
+    return msg ? `<div class="alert bad"><div>${ic('save')} <b>${msg}.</b> Dữ liệu chỉ nằm trên máy này.</div><button class="btn sm" data-act="export">Sao lưu</button></div>` : '';
   }
   function catBars(obj, cls) {
     const keys = Object.keys(obj).sort((a, b) => obj[b] - obj[a]);
@@ -788,21 +815,21 @@
 
   // ---- Trang chủ: hôm nay được bao nhiêu, đang có bao nhiêu tiền, có gì cần để ý
   const HOME_DAYS = 10; // khoản đến hạn trong từng này ngày tới thì hiện ở Trang chủ
-  const noteRow = (act, title, sub, right, cls) => `<button class="row" ${act}><div class="l"><b class="${cls || ''}">${title}</b>${sub ? `<span class="muted">${sub}</span>` : ''}</div>${right || ''}</button>`;
+  const noteRow = (icon, act, title, sub, right, cls) => `<button class="row" ${act}><span class="ricon ${cls || ''}">${ic(icon)}</span><div class="l"><b class="${cls || ''}">${title}</b>${sub ? `<span class="muted">${sub}</span>` : ''}</div>${right || ''}</button>`;
   function attentionCard() {
     const today = L.todayKey(), rd = Number(S.settings.remindDays) || 3;
     const rows = [], bk = backupMsg(), ps = L.fuelPriceStatus(S);
-    if (bk) rows.push(noteRow('data-act="export"', bk, 'Dữ liệu chỉ nằm trên máy này', '<span class="tag">Sao lưu</span>', 'neg'));
+    if (bk) rows.push(noteRow('save', 'data-act="export"', bk, 'Dữ liệu chỉ nằm trên máy này', '<span class="tag">Sao lưu</span>', 'neg'));
     const up = L.upcoming(S, today, Math.max(HOME_DAYS, rd));
     up.slice(0, 4).forEach(u => {
       const inc = u.kind === 'recurring' && u.type === 'income', soon = u.overdue || L.daysBetween(today, u.date) <= rd;
-      rows.push(noteRow(soon ? `data-act="do-upcoming" ${dataOf(u)}` : 'data-act="tab" data-tab="plan"', esc(u.title),
+      rows.push(noteRow(u.kind !== 'recurring' ? 'card' : inc ? 'cash' : 'calendar', soon ? `data-act="do-upcoming" ${dataOf(u)}` : 'data-act="tab" data-tab="plan"', esc(u.title),
         `<span class="${u.overdue ? 'neg' : ''}">${dmOf(u.date)} · ${relDays(u.date, today)}</span>`,
         `<div class="amt ${inc ? 'pos' : ''}">${u.amount ? (inc ? '+' : '') + fmtMoney(u.amount) : ''}${soon ? `<span class="tag">${actionLabel(u)}</span>` : ''}</div>`));
     });
-    L.PARTS.map(p => L.partStatus(S, p.item)).filter(L.partDueSoon).forEach(st => rows.push(noteRow('data-act="goto-car"', 'Thay ' + esc(st.item.toLowerCase()), 'Theo odo gần nhất',
+    L.PARTS.map(p => L.partStatus(S, p.item)).filter(L.partDueSoon).forEach(st => rows.push(noteRow(st.icon, 'data-act="goto-car"', 'Thay ' + esc(st.item.toLowerCase()), 'Theo odo gần nhất',
       `<div class="amt ${st.remaining < 0 ? 'neg' : 'warnc'}">${st.remaining < 0 ? 'quá ' + fmtInt(-st.remaining) : 'còn ' + fmtInt(st.remaining)} km</div>`)));
-    if (ps.show && S.shifts.length) rows.push(noteRow('data-act="price-sheet"', ps.date ? `Giá xăng ${ps.days} ngày chưa cập nhật` : 'Chưa xác nhận giá xăng', `Đang dùng ${fmtInt(L.priceOn(S, today))}đ/lít`, '<span class="tag">Cập nhật</span>'));
+    if (ps.show && S.shifts.length) rows.push(noteRow('fuel', 'data-act="price-sheet"', ps.date ? `Giá xăng ${ps.days} ngày chưa cập nhật` : 'Chưa xác nhận giá xăng', `Đang dùng ${fmtInt(L.priceOn(S, today))}đ/lít`, '<span class="tag">Cập nhật</span>'));
     if (!rows.length) return '';
     return `<section class="card tight"><div class="group-h">Cần để ý</div>${rows.join('')}${up.length > 4 ? `<button class="link" data-act="tab" data-tab="plan" style="padding:8px 0 10px">+${up.length - 4} khoản khác sắp đến hạn ›</button>` : ''}</section>`;
   }
@@ -814,13 +841,30 @@
         <button class="btn primary lg" data-act="end-shift">Kết thúc ca</button>
         <button class="link danger" data-act="cancel-shift">Huỷ ca này</button></section>`;
   }
+  // Biểu đồ nhỏ 7 ngày gần nhất trong thẻ chính (hôm nay ở cuối, cột sáng)
+  function weekBars(byDay, today) {
+    const days = Array.from({ length: 7 }, (_, i) => L.addDays(today, i - 6)), vals = days.map(k => byDay[k] || 0), mx = Math.max(...vals, 1);
+    return `<div class="wbars" role="img" aria-label="Thực nhận 7 ngày qua: ${days.map((k, i) => dmOf(k) + ' ' + fmtMoney(vals[i])).join(', ')}">${days.map((k, i) =>
+      `<span class="${k === today ? 'on' : ''}"><i style="height:calc((100% - 24px) * ${(vals[i] > 0 ? Math.max(0.08, vals[i] / mx) : 0.04).toFixed(2)})"></i><small>${DAYS[L.keyToDate(k).getDay()]}</small></span>`).join('')}</div>`;
+  }
+  function heroCard() {
+    const t = L.todayKey(), td = L.summarize(S, t, t), w = L.summarize(S, L.addDays(t, -6), t), a = S.active;
+    const hrs = td.hours > 0 ? [String(Math.round(td.hours * 10) / 10).replace('.', ',') + ' giờ'] : [];
+    const facts = td.nShifts ? [td.nShifts + ' ca', fmtKm(td.km) + ' km'].concat(hrs).join(' · ') : 'Chưa có ca nào hôm nay';
+    if (a) {
+      return `<section class="hero"><div class="h-sub"><i class="dot"></i>Đang chạy từ ${fmtTime(a.start)}</div>
+        <div class="big" id="timer">${elapsed(a.start)}</div>
+        <div class="h-sub">Odo đầu ${fmtInt(a.odoStart)} km${td.nShifts ? ' · hôm nay ' + fmtMoney(td.income) : ''}</div>
+        <button class="btn h-btn" data-act="end-shift">Kết thúc ca</button>
+        <button class="link" data-act="cancel-shift">Huỷ ca này</button></section>`;
+    }
+    return `<section class="hero"><div class="h-sub">Thực nhận · ${keyLabel(t)}</div>
+      <div class="big">${fmtMoney(td.income)}</div><div class="h-sub">${facts}</div>
+      ${w.nShifts ? weekBars(w.byDay, t) + `<div class="h-sub h-week"><span>7 ngày qua</span><b>${fmtMoney(w.income)}</b></div>` : ''}
+      <button class="btn h-btn" data-act="start-sheet">Bắt đầu ca</button></section>`;
+  }
   function viewHome() {
-    const t = L.todayKey(), td = L.summarize(S, t, t), wk = L.weekRange(0), w = L.summarize(S, wk.from, wk.to);
-    const facts = td.nShifts ? [td.nShifts + ' ca', fmtKm(td.km) + ' km'].concat(td.hours > 0 ? [fmtDur(td.hours)] : []).join(' · ') : 'Chưa có ca nào hôm nay';
-    let html = `<section class="hero"><div class="muted">Thực nhận · ${keyLabel(t)}</div>
-      <div class="big">${fmtMoney(td.income)}</div>
-      <div class="muted">${facts}</div><div class="muted">Tuần này ${fmtMoney(w.income)}</div></section>`;
-    html += S.active ? runCard() : `<button class="btn primary lg" data-act="start-sheet" style="margin:0 0 14px">Bắt đầu ca</button>`;
+    let html = heroCard();
     if (L.ledgerReady(S)) {
       const b = L.accountBalances(S);
       html += `<button class="card tap" data-act="tab" data-tab="accounts"><span class="tap-h"><span>Tiền đang có</span><span>Xem ›</span></span>
@@ -836,18 +880,10 @@
   }
 
   // ---- Nút ＋: ghi nhanh từ bất kỳ màn hình nào
-  const QUICK = [
-    ['fill', 'Đổ xăng', '<path d="M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M3 20h12M7 8h4M14 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3"/>'],
-    ['expense', 'Chi tiêu', '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],
-    ['income', 'Thu vào', '<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>'],
-    ['extra', 'Tip / thưởng', '<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-4-2.5-4S12 7 12 7zM12 7c5 0 5-4 2.5-4S12 7 12 7z"/>'],
-    ['transfer', 'Chuyển tiền', '<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>'],
-    ['debtpay', 'Trả nợ', '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/>'],
-    ['maint', 'Bảo dưỡng', '<path d="M14.5 6.5a4 4 0 0 1 5-1l-2.5 2.5 1 2 2 0 1.5-1.5a4 4 0 0 1-5.5 4.5L9 20a2 2 0 0 1-3-3l7-7a4 4 0 0 1 1.5-3.5z"/>'],
-    ['shift', 'Ca đã chạy', '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'],
-  ];
+  const QUICK = [['fill', 'Đổ xăng', 'fuel'], ['expense', 'Chi tiêu', 'receipt'], ['income', 'Thu vào', 'cash'], ['extra', 'Tip / thưởng', 'gift'],
+    ['transfer', 'Chuyển tiền', 'swap'], ['debtpay', 'Trả nợ', 'card'], ['maint', 'Bảo dưỡng', 'tool'], ['shift', 'Ca đã chạy', 'clock']];
   function quickSheet() {
-    openSheet('Ghi nhanh', `<div class="quick">${QUICK.map(q => `<button data-act="quick-go" data-k="${q[0]}"><svg viewBox="0 0 24 24">${q[2]}</svg>${q[1]}</button>`).join('')}</div>`);
+    openSheet('Ghi nhanh', `<div class="quick">${QUICK.map(q => `<button data-act="quick-go" data-k="${q[0]}">${ic(q[2])}${q[1]}</button>`).join('')}</div>`);
   }
   function startSheet() {
     const cur = L.lastKnownOdo(S);
@@ -863,9 +899,9 @@
     let html = L.ledgerReady(S) ? '' : `<div class="alert"><div>Hãy thiết lập sổ tài chính ở tab <b>Tiền & nợ</b> trước khi thêm giao dịch.</div><button class="btn sm" data-act="tab" data-tab="accounts">Thiết lập</button></div>`;
     html += monthNavHtml(monthOff, 'led-prev', 'led-next');
     html += `<div class="tiles">
-      <div class="tile in"><div class="k">THU</div>${tileHtml('', tileNum(rep.income))}</div>
-      <div class="tile out"><div class="k">CHI</div>${tileHtml('', tileNum(rep.expense))}</div>
-      <div class="tile"><div class="k">CHÊNH LỆCH</div>${tileHtml(sgn(rep.net), (rep.net > 0 ? '+' : '') + tileNum(rep.net))}</div></div>`;
+      <div class="tile in"><div class="k">Thu</div>${tileHtml('', tileNum(rep.income))}</div>
+      <div class="tile out"><div class="k">Chi</div>${tileHtml('', tileNum(rep.expense))}</div>
+      <div class="tile"><div class="k">Chênh lệch</div>${tileHtml(sgn(rep.net), (rep.net > 0 ? '+' : '') + tileNum(rep.net))}</div></div>`;
     const cats = (rep.expense > 0 ? `<div class="group-h" style="padding:4px 0 8px">Chi theo danh mục</div>${catBars(rep.expenseCats, '')}` : '')
       + (rep.income > 0 ? `<div class="group-h" style="padding:4px 0 8px">Thu theo nguồn</div>${catBars(rep.incomeCats, 'in')}` : '');
     const notes = reportNotes(rep, r);
@@ -893,7 +929,7 @@
     }
     const b = L.accountBalances(S);
     const list = S.accounts.map(a => `<button class="row" data-act="edit-account" data-id="${a.id}"><div class="l"><b>${esc(a.name)}</b><span class="muted">${L.ACCT_KINDS[a.kind] || 'Khác'}</span></div><div class="amt ${b.byId[a.id] < 0 ? 'neg' : ''}">${fmtMoney(b.byId[a.id])}</div></button>`).join('');
-    const grabRow = `<button class="row" data-act="goto-pot"><div class="l"><b>Tiền Grab</b><span class="muted">${b.grab == null ? 'Chưa có dữ liệu Grab nào' : b.grabImplicit ? 'Chưa nhập vốn Grab: đang tính từ 0 kể từ bản ghi Grab đầu tiên. Bấm để nhập vốn.' : L.grabExcluded(S).n > ((S.capital || {}).ack || 0) ? `⚠️ ${L.grabExcluded(S).n} ca nằm trong phần đã tính vào vốn Grab nên chưa được cộng. Bấm để xem.` : 'Lấy từ mục Grab, bấm để xem chi tiết'}</span></div><div class="amt">${b.grab == null ? '—' : fmtMoney(b.grab)}</div></button>`;
+    const grabRow = `<button class="row" data-act="goto-pot"><div class="l"><b>Tiền Grab</b><span class="muted">${b.grab == null ? 'Chưa có dữ liệu Grab nào' : b.grabImplicit ? 'Chưa nhập vốn Grab: đang tính từ 0 kể từ bản ghi Grab đầu tiên. Bấm để nhập vốn.' : L.grabExcluded(S).n > ((S.capital || {}).ack || 0) ? `${ic('warn')} ${L.grabExcluded(S).n} ca nằm trong phần đã tính vào vốn Grab nên chưa được cộng. Bấm để xem.` : 'Lấy từ mục Grab, bấm để xem chi tiết'}</span></div><div class="amt">${b.grab == null ? '—' : fmtMoney(b.grab)}</div></button>`;
     const hasDebt = S.debts.length > 0;
     const debtRows = S.debts.map(d => {
       const bal = b.debts[d.id];
@@ -1033,7 +1069,7 @@
         <div style="padding:6px 12px 10px"><button class="btn" data-act="add-rec">＋ Thêm khoản định kỳ</button></div></section>
       <section class="card"><div class="eyebrow">Nhắc hẹn</div>
         <p class="muted small" style="margin:6px 0 10px">App nhắc trước <b>${rd} ngày</b> ở Trang chủ mỗi khi bạn mở app (đổi ở Cài đặt). Muốn iPhone tự báo thức kể cả khi chưa mở app, hãy thêm các khoản vào Lịch.</p>
-        <button class="btn" data-act="export-ics">📅 Thêm vào Lịch iPhone</button></section>`;
+        <button class="btn" data-act="export-ics">${ic('calendar')} Thêm vào Lịch iPhone</button></section>`;
   }
 
   // ---- Sheet: khoản định kỳ
@@ -1152,11 +1188,11 @@
     const errors = issues.filter(i => i.sev === 'error'), warns = issues.filter(i => i.sev !== 'error');
     const b = L.accountBalances(S);
     const refOnly = S.tx.filter(t => S.ledger.start && !t.adj && !L.ledgerCounts(S, t.date)).length;
-    const rowOf = (i, cls) => `<button class="row" ${i.kind === 'tx' ? `data-act="edit-tx" data-id="${i.id}"` : i.kind === 'rec' ? `data-act="edit-rec" data-id="${i.id}"` : i.kind === 'fill' ? `data-act="edit-fill" data-id="${i.id}"` : i.kind === 'maint' ? `data-act="edit-maint" data-id="${i.id}"` : 'data-act="tab" data-tab="plan"'}><div class="l"><b class="${cls}">${cls === 'neg' ? '⚠️' : 'ℹ️'} ${esc(i.msg)}</b><span class="muted">Bấm để xem và sửa</span></div></button>`;
+    const rowOf = (i, cls) => `<button class="row" ${i.kind === 'tx' ? `data-act="edit-tx" data-id="${i.id}"` : i.kind === 'rec' ? `data-act="edit-rec" data-id="${i.id}"` : i.kind === 'fill' ? `data-act="edit-fill" data-id="${i.id}"` : i.kind === 'maint' ? `data-act="edit-maint" data-id="${i.id}"` : 'data-act="tab" data-tab="plan"'}><div class="l"><b class="${cls}">${ic(cls === 'neg' ? 'warn' : 'info')} ${esc(i.msg)}</b><span class="muted">Bấm để xem và sửa</span></div></button>`;
     return `<section class="card"><h2>Kiểm tra dữ liệu</h2>
       ${errors.length ? `<div class="alert bad" style="margin:0 0 8px"><div><b>${errors.length} chỗ lệch:</b> số tiền của các giao dịch này không được tính ở đâu cả.</div></div><div class="card tight" style="box-shadow:none;margin:0 0 10px">${errors.map(i => rowOf(i, 'neg')).join('')}</div>` : ''}
       ${warns.length ? `<div class="alert" style="margin:0 0 8px"><div><b>${warns.length} điểm cần xem:</b> số liệu vẫn được tính nhưng có thể chưa đúng ý bạn.</div></div><div class="card tight" style="box-shadow:none;margin:0 0 10px">${warns.map(i => rowOf(i, '')).join('')}</div>` : ''}
-      ${!issues.length ? '<div class="alert ok" style="margin:0 0 8px"><div>✅ Dữ liệu nhất quán: không có tham chiếu hỏng, giao dịch ngày tương lai hay nhập trùng.</div></div>' : ''}
+      ${!issues.length ? '<div class="alert ok" style="margin:0 0 8px"><div>' + ic('check') + ' Dữ liệu nhất quán: không có tham chiếu hỏng, giao dịch ngày tương lai hay nhập trùng.</div></div>' : ''}
       <div class="kv"><span>Tài khoản + Tiền Grab</span><b>${fmtMoney(b.total)}</b></div>
       <div class="kv"><span>Tổng dư nợ (${S.debts.length} khoản)</span><b class="neg">−${fmtMoney(b.debtTotal)}</b></div>
       <div class="kv" style="border-top:1px solid var(--line);margin-top:4px;padding-top:8px"><span>Tài sản ròng</span><b>${fmtMoney(b.net)}</b></div>
@@ -1188,12 +1224,12 @@
     if (!vaultKey) {
       return `<section class="card"><h2>Bảo mật</h2>
         <p class="muted small" style="margin:0 0 10px">Chưa đặt mật khẩu: ai cầm điện thoại đã mở khoá đều xem được số liệu. Đặt mật khẩu để <b>mã hoá dữ liệu</b> và phải mở khoá mỗi lần vào app.</p>
-        <button class="btn primary" data-act="set-password">🔒 Đặt mật khẩu</button></section>`;
+        <button class="btn primary" data-act="set-password">${ic('lock')} Đặt mật khẩu</button></section>`;
     }
     const lm = S.settings.lockMinutes == null ? 5 : Number(S.settings.lockMinutes);
     const opts = [[0, 'Ngay khi thoát app'], [1, 'Sau 1 phút'], [5, 'Sau 5 phút'], [15, 'Sau 15 phút'], [60, 'Sau 1 giờ']];
     return `<section class="card"><h2>Bảo mật</h2>
-      <div class="alert ok" style="margin:0 0 12px"><div>🔒 <b>Đã bật mật khẩu.</b> Dữ liệu trên máy được mã hoá.</div></div>
+      <div class="alert ok" style="margin:0 0 12px"><div>${ic('lock')} <b>Đã bật mật khẩu.</b> Dữ liệu trên máy được mã hoá.</div></div>
       <div class="fld"><label for="lockSel">Tự khoá khi rời app</label>
         <select id="lockSel" data-lock>${opts.map(o => `<option value="${o[0]}" ${o[0] === lm ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
       <div class="btn-row"><button class="btn" data-act="lock-now">Khoá ngay</button><button class="btn" data-act="change-password">Đổi mật khẩu</button></div>
@@ -1238,7 +1274,7 @@
     const title = mode === 'set' ? 'Đặt mật khẩu' : mode === 'change' ? 'Đổi mật khẩu' : 'Tắt mật khẩu';
     openSheet(title, `
       ${mode === 'disable' ? '<p class="muted small" style="margin:0 0 12px">Tắt mật khẩu sẽ lưu lại dữ liệu <b>không mã hoá</b> trên máy này.</p>'
-        : '<div class="alert bad" style="margin:0 0 12px"><div>⚠️ <b>Quên mật khẩu là mất dữ liệu</b>, không ai khôi phục được (kể cả mình). Hãy <b>xuất file sao lưu</b> trước và nhớ kỹ mật khẩu.</div></div>'}
+        : '<div class="alert bad" style="margin:0 0 12px"><div>' + ic('warn') + ' <b>Quên mật khẩu là mất dữ liệu</b>, không ai khôi phục được (kể cả mình). Hãy <b>xuất file sao lưu</b> trước và nhớ kỹ mật khẩu.</div></div>'}
       ${mode !== 'set' ? pwField('f-pw0', 'Mật khẩu hiện tại', 'current-password') : ''}
       ${mode !== 'disable' ? pwField('f-pw1', 'Mật khẩu mới (từ 8 ký tự)', 'new-password') + pwField('f-pw2', 'Nhập lại mật khẩu mới', 'new-password') : ''}
       <div class="err" id="err"></div>
@@ -1282,7 +1318,7 @@
       ${securityCard()}
       <section class="card"><h2>Sao lưu dữ liệu</h2>
         <p class="muted small" style="margin:0 0 10px">Dữ liệu chỉ lưu trên điện thoại này. Hãy sao lưu thường xuyên (lưu file vào Files/iCloud). Lần cuối: <b>${last}</b>.${vaultKey ? ' File xuất ra được <b>mã hoá bằng mật khẩu hiện tại</b>; muốn mở lại phải nhớ mật khẩu đó.' : ''}</p>
-        <div class="btn-row"><button class="btn" data-act="export">⬆︎ Xuất file</button><button class="btn" data-act="import">⬇︎ Nhập file</button></div>
+        <div class="btn-row"><button class="btn" data-act="export">${ic('up')} Xuất file</button><button class="btn" data-act="import">${ic('down')} Nhập file</button></div>
         ${vaultKey ? '<button class="link" data-act="export-plain">Xuất file không mã hoá (không khuyến nghị)</button>' : ''}
         <button class="link danger" data-act="reset-ledger">Làm lại sổ tài chính (giữ dữ liệu Grab)</button>
         <button class="link danger" data-act="wipe">Xoá toàn bộ dữ liệu</button></section>`;
@@ -1295,7 +1331,7 @@
     $('#title').textContent = TITLES[tab];
     document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === (tab === 'plan' ? 'accounts' : tab)));
     document.body.classList.toggle('on-settings', tab === 'settings');
-    if (scrollTop) window.scrollTo(0, 0);
+    if (scrollTop) { window.scrollTo(0, 0); const v = $('#view'); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   }
 
   // ---------------------------------------------------------------- hành động
@@ -1555,7 +1591,7 @@
   };
   A['edit-start'] = () => {
     openSheet('Sửa ngày bắt đầu sổ', `
-      <div class="alert bad" style="margin:0 0 12px"><div>⚠️ Chỉ các giao dịch <b>sau</b> ngày bắt đầu được cộng vào số dư; giao dịch từ ngày này trở về trước chỉ để tham khảo. Số dư đầu kỳ của từng tài khoản phải là số dư <b>tại ngày bắt đầu</b>. Đổi ngày sẽ làm số dư các tài khoản thay đổi theo.</div></div>
+      <div class="alert bad" style="margin:0 0 12px"><div>${ic('warn')} Chỉ các giao dịch <b>sau</b> ngày bắt đầu được cộng vào số dư; giao dịch từ ngày này trở về trước chỉ để tham khảo. Số dư đầu kỳ của từng tài khoản phải là số dư <b>tại ngày bắt đầu</b>. Đổi ngày sẽ làm số dư các tài khoản thay đổi theo.</div></div>
       ${dateField('f-date', 'Ngày bắt đầu sổ', S.ledger.start)}
       ${whenSeg(S.ledger.when)}
       <div class="err" id="err"></div>
@@ -1915,7 +1951,7 @@
       localStorage.setItem(KEY_ENC, JSON.stringify(c.pkg));
       localStorage.removeItem(KEY);
       vaultKey = c.key; vaultHeader = c.header;
-      closeSheet(); render(); toast(mode === 'set' ? '🔒 Đã đặt mật khẩu, dữ liệu đã được mã hoá' : 'Đã đổi mật khẩu');
+      closeSheet(); render(); toast(mode === 'set' ? 'Đã đặt mật khẩu, dữ liệu đã được mã hoá' : 'Đã đổi mật khẩu');
     } catch (e) {
       fail('Không xử lý được. Dữ liệu của bạn vẫn nguyên vẹn, hãy thử lại.');
     }

@@ -352,11 +352,11 @@
   // ---------- Bảo dưỡng ----------
   // Các hạng mục có chu kỳ theo km (cài ở Thông số xe); mỗi lần ghi bảo dưỡng đúng hạng mục là một mốc mới
   const PARTS = [
-    { item: 'Nhớt', key: 'oilInterval', icon: '🛢️', def: 2000 },
-    { item: 'Lốp', key: 'tireInterval', icon: '🛞', def: 15000 },
-    { item: 'Má phanh', key: 'brakeInterval', icon: '🛑', def: 10000 },
-    { item: 'Sên nhông dĩa', key: 'chainInterval', icon: '⛓️', def: 15000 },
-    { item: 'Bugi / lọc gió', key: 'plugInterval', icon: '🔧', def: 10000 },
+    { item: 'Nhớt', key: 'oilInterval', icon: 'drop', def: 2000 },
+    { item: 'Lốp', key: 'tireInterval', icon: 'tire', def: 15000 },
+    { item: 'Má phanh', key: 'brakeInterval', icon: 'brake', def: 10000 },
+    { item: 'Sên nhông dĩa', key: 'chainInterval', icon: 'chain', def: 15000 },
+    { item: 'Bugi / lọc gió', key: 'plugInterval', icon: 'spark', def: 10000 },
   ];
   function partStatus(s, item) {
     const p = PARTS.find(x => x.item === item) || PARTS[0];
